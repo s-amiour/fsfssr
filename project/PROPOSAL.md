@@ -9,7 +9,7 @@
 
 | URL | Content | Dynamic segment? | Rendering strategy and why |
 |---|---|---|---|
-| / | User's decks as a collapsible tree | No | Dynamic (SSR???): the content depends on the signed-in user (session cookie), so it can't be cached or shared |
+| / | User's decks as a collapsible tree | No | Dynamic (SSR): the content depends on the signed-in user (session cookie), so it can't be cached or shared |
 | /explore | List of public decks (name, subject, number of cards), including seeded sample decks | No | Static with ISR (`revalidate = 3600`): same for everyone, must load fast and be indexed; a newly published deck can appear within an hour |
 | /explore/[slug] | One public deck: name, subject, its cards (read-only), "Copy to my decks" button | Yes (`[slug]`) | SSG with `generateStaticParams` + ISR (`revalidate = 600`), plus on-demand `revalidatePath` when the owner edits or unpublishes it: searchable (SEO), so the cards must be in the HTML |
 | /decks/new | Form: paste notes to generate a deck with AI (preview before saving), or create empty deck manually | No | Static page with a Client Component form that posts to an API route: nothing to fetch on the server, and form needs state |
