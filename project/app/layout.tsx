@@ -21,6 +21,7 @@ export const metadata: Metadata = {
 
 const links = [
   { href: "/", label: "Decks" },
+  { href: "/explore", label: "Explore" },
   { href: "/decks/new", label: "Create" },
   { href: "/stats", label: "Stats" },
   { href: "/about", label: "About" },

@@ -91,3 +91,10 @@ export function buildTree(decks: Deck[]): DeckNode[] {
   sort(roots);
   return roots;
 }
+
+export async function getCardCounts(options?: ReadOptions): Promise<Map<number, number>> {
+  const cards = await readJson<Card[]>("cards.json", options);
+  const counts = new Map<number, number>();
+  for (const card of cards) counts.set(card.deckId, (counts.get(card.deckId) ?? 0) + 1);
+  return counts;
+}
