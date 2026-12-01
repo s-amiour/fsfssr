@@ -21,6 +21,7 @@ export const metadata: Metadata = {
 
 const links = [
   { href: "/", label: "Decks" },
+  { href: "/explore", label: "Explore" },
   { href: "/decks/new", label: "Create" },
   { href: "/stats", label: "Stats" },
   { href: "/about", label: "About" },
@@ -50,7 +51,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 </li>
               ))}
             </ul>
-            {/* theme toggle func; next-themes later */}
             <div className="size-8" aria-hidden="true" />
           </nav>
         </header>
