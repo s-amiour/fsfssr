@@ -1,12 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  experimental: {
-    agentFeedback: true,
-  },
-  cacheComponents: false,  // cache comp turned off
-  partialPrefetching: true,
+  cacheComponents: false, // route-level dynamic/revalidate/fetch caching
   turbopack: {
     rules: {
       "*.css": {
