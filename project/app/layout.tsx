@@ -51,7 +51,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 </li>
               ))}
             </ul>
-            {/* theme toggle func; next-themes later */}
             <div className="size-8" aria-hidden="true" />
           </nav>
         </header>

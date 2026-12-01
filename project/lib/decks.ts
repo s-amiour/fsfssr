@@ -3,13 +3,10 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import type { Card, Deck, DeckNode } from "./types";
 
-// JSON data layer for now. Prisma m3
-
 const DATA_DIR = path.join(process.cwd(), "data");
 export const SEPARATOR = "::";
 
 export interface ReadOptions {
-  /** simulated latency in ms, to see loading.tsx / Suspense in action */
   delay?: number;
 }
 
@@ -48,18 +45,12 @@ export async function getCards(deckId: number, options?: ReadOptions): Promise<C
   return cards.filter((c) => c.deckId === deckId);
 }
 
-/** parses route param into a positive integer id, or null (then call notFound()). */
 export function parseId(raw: string): number | null {
   if (!/^\d+$/.test(raw)) return null;
   const id = Number(raw);
   return Number.isSafeInteger(id) && id > 0 ? id : null;
 }
 
-/**
- * builds the nested deck tree from "::" names
- * "A::B" without an "A" deck creates an implicit parent node (deck: null)
- * siblings are sorted alphabetically
- */
 export function buildTree(decks: Deck[]): DeckNode[] {
   const roots: DeckNode[] = [];
   const nodes = new Map<string, DeckNode>();
