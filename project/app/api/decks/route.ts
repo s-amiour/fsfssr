@@ -1,0 +1,30 @@
+import { revalidatePath } from "next/cache";
+import { NextResponse } from "next/server";
+import { createDeck, getDecks, toPublicDeck } from "@/lib/decks";
+import { errorResponse, readBody, validate } from "@/lib/http";
+import { getCurrentUserId } from "@/lib/session";
+import { createDeckSchema } from "@/lib/validation";
+
+export async function GET() {
+  try {
+    const decks = await getDecks(getCurrentUserId(), { delay: 600 });
+    return NextResponse.json({ decks: decks.map(toPublicDeck) });
+  } catch (error) {
+    return errorResponse(error);
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const input = validate(createDeckSchema, await readBody(request));
+    const deck = await createDeck(getCurrentUserId(), input);
+    revalidatePath("/");
+    if (deck.isPublic) revalidatePath("/explore");
+    return NextResponse.json(
+      { deck: toPublicDeck(deck) },
+      { status: 201, headers: { Location: `/api/decks/${deck.id}` } },
+    );
+  } catch (error) {
+    return errorResponse(error);
+  }
+}
