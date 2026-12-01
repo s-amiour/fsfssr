@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "api": "node api/server.mjs"
+    "reset-data": "node scripts/reset-data.mjs"
   },
   "dependencies": {
     "next": "16.4.2",
