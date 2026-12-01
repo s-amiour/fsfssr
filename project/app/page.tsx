@@ -6,7 +6,7 @@ import { CURRENT_USER_ID } from "@/lib/session";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "My decks",
+  title: { absolute: "My decks · Recall" },
 };
 
 export default async function HomePage() {
