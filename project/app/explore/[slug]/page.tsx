@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { getCards, getPublicDeckBySlug, getPublicDecks } from "@/lib/decks";
 
 export const revalidate = 600;
-export const dynamicParams = false;
 
 export async function generateStaticParams() {
   const decks = await getPublicDecks();
