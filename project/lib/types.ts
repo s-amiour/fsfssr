@@ -19,6 +19,8 @@ export interface Deck {
   createdAt: string;
 }
 
+export type PublicDeck = Omit<Deck, "ownerId">;
+
 export interface Card {
   id: number;
   deckId: number;

@@ -1,36 +1,68 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Recall
 
-## Getting Started
+Turn your notes into flashcard decks and study them with a Leitner box. Next.js 16 (App Router), React 19, TypeScript, Tailwind 4.
 
-First, run the development server:
+## Getting started
 
 ```bash
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000). Data lives in `data/*.json` until the database arrives; the API writes to these files. Restore the sample data with `git checkout data`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Authentication is not wired yet: every request acts as user `1`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## API
 
-## Learn More
+All bodies are JSON. Responses never include `ownerId`.
 
-To learn more about Next.js, take a look at the following resources:
+| Method | URL | Body | Success | Errors |
+| --- | --- | --- | --- | --- |
+| `GET` | `/api/decks` | none | `200` `{ decks }` | `500` |
+| `POST` | `/api/decks` | `{ name, subject, isPublic? }` | `201` `{ deck }` | `400` malformed JSON, `422` invalid body or duplicate name, `500` |
+| `GET` | `/api/decks/[id]/due` | none | `200` `{ deck, cards }` | `400` bad id, `404` unknown or not your deck, `500` |
+| `POST` | `/api/decks/[id]/cards` | `{ question, answer }` | `201` `{ card }` | `400` bad id or malformed JSON, `404` unknown or not your deck, `422` invalid body, `500` |
+| `DELETE` | `/api/cards/[id]` | none | `204` | `400` bad id, `404` unknown or not your card, `500` |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Rules:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- `name` uses `::` to nest decks, e.g. `FSFSSR::S03: Server Components`. Parts are trimmed and must be non-empty; names are unique per user, case-insensitive.
+- `isPublic` defaults to `false`; a public deck gets a unique `slug` and appears on `/explore`.
+- `GET /api/decks/[id]/due` returns the cards with `dueAt` in the past, nested decks included, oldest first.
+- New cards start in box `1` and are due immediately.
 
-## Deploy on Vercel
+Every error has the same shape. `details` is only present on `422`, and a `500` never shows internal details:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```json
+{ "error": { "code": "VALIDATION_FAILED", "message": "The request body is invalid.", "details": [{ "field": "name", "message": "Name is required." }] } }
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Codes: `BAD_REQUEST` (400), `NOT_FOUND` (404), `VALIDATION_FAILED` (422), `INTERNAL_ERROR` (500).
+
+### Try it
+
+With `npm run dev` running, on fresh sample data (the deck created below gets id `7`):
+
+```bash
+curl -i http://localhost:3000/api/decks
+curl -i -X POST http://localhost:3000/api/decks -H "Content-Type: application/json" -d '{"name":"FSFSSR::S03: Server Components","subject":"Web development","isPublic":true}'
+curl -i http://localhost:3000/api/decks/1/due
+curl -i -X POST http://localhost:3000/api/decks/7/cards -H "Content-Type: application/json" -d '{"question":"Where does a Server Component run?","answer":"Only on the server."}'
+curl -i -X DELETE http://localhost:3000/api/cards/19
+```
+
+Error cases:
+
+```bash
+curl -i -X POST http://localhost:3000/api/decks -H "Content-Type: application/json" -d '{"name":'
+curl -i -X POST http://localhost:3000/api/decks -H "Content-Type: application/json" -d '{"name":"A:: ::B","subject":""}'
+curl -i http://localhost:3000/api/decks/abc/due
+curl -i http://localhost:3000/api/decks/999/due
+```
+
+### Where the routes are used
+
+- `/decks/new` loads `GET /api/decks` to pick a parent deck, then sends `POST /api/decks` and opens the new deck.
+- `/decks/[id]` loads `GET /api/decks/[id]/due` for the "Due now" panel, adds cards with `POST /api/decks/[id]/cards` and deletes them with `DELETE /api/cards/[id]`, then refreshes with `router.refresh()`.
+- Pages read data through `lib/` directly and never fetch their own API.
