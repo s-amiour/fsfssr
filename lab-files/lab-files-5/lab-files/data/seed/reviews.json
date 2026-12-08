@@ -1,0 +1,5 @@
+[
+  { "movieId": 2, "author": "Sam", "rating": 5, "text": "Still the best heist inside a dream." },
+  { "movieId": 2, "author": "Lina", "rating": 3, "text": "Great ideas, but the ending is too vague for me." },
+  { "movieId": 6, "author": "Noah", "rating": 4, "text": "The music alone is worth it." }
+]
