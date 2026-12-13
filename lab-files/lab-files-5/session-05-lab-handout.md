@@ -418,13 +418,13 @@ git push
 
 ### Lab 6 checkpoint
 
-* [ ] `docker compose ps` shows `db` running; `.env` is not committed, `.env.example` is
-* [ ] `prisma/schema.prisma` has `Movie`, `Review` and `Vote`, and `prisma/migrations/` is committed
-* [ ] `lib/prisma.ts` is the only file that creates a client in the app, with `server-only`
-* [ ] `npm run reset-data` prints `Seeded 6 movies, 6 votes, 3 reviews`
-* [ ] `lib/movies.ts` has no `readFile` or `writeFile`, and the JSON files outside `data/seed/` are deleted
-* [ ] The `curl` of part F give the expected statuses, and 20 votes at once give `20 201`
-* [ ] The two answers are in `NOTES.md`, and the commit is pushed
+* [x] `docker compose ps` shows `db` running; `.env` is not committed, `.env.example` is
+* [x] `prisma/schema.prisma` has `Movie`, `Review` and `Vote`, and `prisma/migrations/` is committed
+* [x] `lib/prisma.ts` is the only file that creates a client in the app, with `server-only`
+* [x] `npm run reset-data` prints `Seeded 6 movies, 6 votes, 3 reviews`
+* [x] `lib/movies.ts` has no `readFile` or `writeFile`, and the JSON files outside `data/seed/` are deleted
+* [x] The `curl` of part F give the expected statuses, and 20 votes at once give `20 201`
+* [x] The two answers are in `NOTES.md`, and the commit is pushed
 
 ---
 
