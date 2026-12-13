@@ -1,0 +1,39 @@
+generator client {
+provider = "prisma-client"
+output   = "../generated/prisma"
+}
+
+datasource db {
+provider = "postgresql"
+}
+
+// Models
+
+model Movie {
+id      Int      @id @default(autoincrement())
+title   String
+year    Int
+genre   String
+minutes Int
+reviews Review[]
+vote    Vote?
+}
+
+model Review {
+  id        Int      @id @default(autoincrement())
+  author    String
+  rating    Int
+  text      String
+  createdAt DateTime @default(now())
+  movieId   Int
+  movie     Movie    @relation(fields: [movieId], references: [id], onDelete: Cascade)
+
+  @@index([movieId])
+}
+
+// One row per movie: the movie id is the primary key
+model Vote {
+  movieId Int   @id
+  count   Int   @default(0)
+  movie   Movie @relation(fields: [movieId], references: [id], onDelete: Cascade)
+}
