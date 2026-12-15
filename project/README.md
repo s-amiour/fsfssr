@@ -38,6 +38,8 @@ All bodies are JSON. Responses never include `ownerId`.
 Rules:
 
 - `name` uses `::` to nest decks, e.g. `FSFSSR::S03: Server Components`. Parts are trimmed and must be non-empty; names are unique per user, case-insensitive.
+- Every level of a name is a real deck: creating `A::B::C` also creates `A` and `A::B` as private decks if they are missing, and reuses an existing parent's casing (`fsfssr::X` becomes `FSFSSR::X`).
+- A deck page shows its own cards plus the cards of every deck nested under it. On `/explore`, a public deck only includes nested decks that are also public.
 - `isPublic` defaults to `false`; a public deck gets a unique `slug` and appears on `/explore`.
 - New cards start in box `1`.
 
