@@ -46,6 +46,24 @@ export async function getCards(deckId: number, options?: ReadOptions): Promise<C
 
 export const isNestedIn = (parent: Deck, deck: Deck) => deck.name.startsWith(`${parent.name}${SEPARATOR}`);
 
+export function getSubtree(deck: Deck, decks: Deck[]): Deck[] {
+  return [deck, ...decks.filter((d) => d.ownerId === deck.ownerId && isNestedIn(deck, d))];
+}
+
+export function getAncestors(deck: Deck, decks: Deck[]): Deck[] {
+  return decks.filter((d) => d.ownerId === deck.ownerId && isNestedIn(d, deck));
+}
+
+export async function getCardsIn(decks: Deck[], options?: ReadOptions): Promise<Card[]> {
+  const ids = new Set(decks.map((d) => d.id));
+  const cards = await readJson<Card[]>("cards.json", options);
+  return cards.filter((c) => ids.has(c.deckId));
+}
+
+export function relativeName(parent: Deck, deck: Deck): string {
+  return deck.id === parent.id ? deck.name : deck.name.slice(parent.name.length + SEPARATOR.length);
+}
+
 export function parseId(raw: string): number | null {
   if (!/^\d+$/.test(raw)) return null;
   const id = Number(raw);
@@ -112,8 +130,26 @@ function uniqueSlug(name: string, decks: Deck[]): string {
 
 export function createDeck(userId: string, input: CreateDeckInput): Promise<Deck> {
   return mutate<Deck, Deck>("decks.json", (decks) => {
-    const lower = input.name.toLowerCase();
-    if (decks.some((d) => d.ownerId === userId && d.name.toLowerCase() === lower)) {
+    const owned = (name: string) => {
+      const lower = name.toLowerCase();
+      return decks.find((d) => d.ownerId === userId && d.name.toLowerCase() === lower);
+    };
+    const createdAt = new Date().toISOString();
+    const segments = input.name.split(SEPARATOR);
+    let path = "";
+
+    for (const segment of segments.slice(0, -1)) {
+      path = path ? `${path}${SEPARATOR}${segment}` : segment;
+      const ancestor = owned(path);
+      if (ancestor) {
+        path = ancestor.name;
+        continue;
+      }
+      decks.push({ id: nextId(decks), ownerId: userId, name: path, isPublic: false, slug: null, createdAt });
+    }
+
+    const name = path ? `${path}${SEPARATOR}${segments[segments.length - 1]}` : input.name;
+    if (owned(name)) {
       throw unprocessable("The request body is invalid.", [
         { field: "name", message: "You already have a deck with this name." },
       ]);
@@ -121,10 +157,10 @@ export function createDeck(userId: string, input: CreateDeckInput): Promise<Deck
     const deck: Deck = {
       id: nextId(decks),
       ownerId: userId,
-      name: input.name,
+      name,
       isPublic: input.isPublic,
-      slug: input.isPublic ? uniqueSlug(input.name, decks) : null,
-      createdAt: new Date().toISOString(),
+      slug: input.isPublic ? uniqueSlug(name, decks) : null,
+      createdAt,
     };
     decks.push(deck);
     return deck;
