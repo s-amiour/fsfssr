@@ -2,7 +2,7 @@ import "server-only";
 import { unprocessable } from "./http";
 import { mutate, nextId, readJson, type ReadOptions } from "./store";
 import type { Card, Deck, DeckNode, PublicDeck, Review } from "./types";
-import { SEPARATOR, type CreateCardInput, type CreateDeckInput } from "./validation";
+import { SEPARATOR, type CreateCardInput, type CreateDeckInput, type UpdateCardInput } from "./validation";
 
 export { SEPARATOR };
 export type { ReadOptions };
@@ -148,6 +148,16 @@ export function createCard(deckId: number, input: CreateCardInput): Promise<Card
 export async function getCard(id: number): Promise<Card | null> {
   const cards = await readJson<Card[]>("cards.json");
   return cards.find((c) => c.id === id) ?? null;
+}
+
+export function updateCard(id: number, input: UpdateCardInput): Promise<Card | null> {
+  return mutate<Card, Card | null>("cards.json", (cards) => {
+    const card = cards.find((c) => c.id === id);
+    if (!card) return null;
+    if (input.front !== undefined) card.front = input.front;
+    if (input.back !== undefined) card.back = input.back;
+    return { ...card };
+  });
 }
 
 export async function deleteCard(id: number): Promise<boolean> {

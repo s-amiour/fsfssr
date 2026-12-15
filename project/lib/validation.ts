@@ -21,5 +21,10 @@ const back = z.string({ error: "Back is required." }).trim().min(1, "Back is req
 
 export const createCardSchema = z.object({ front, back });
 
+export const updateCardSchema = z
+  .object({ front: front.optional(), back: back.optional() })
+  .refine((input) => input.front !== undefined || input.back !== undefined, "Send front, back, or both.");
+
 export type CreateDeckInput = z.infer<typeof createDeckSchema>;
 export type CreateCardInput = z.infer<typeof createCardSchema>;
+export type UpdateCardInput = z.infer<typeof updateCardSchema>;
