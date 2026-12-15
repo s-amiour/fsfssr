@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AddCardForm } from "@/components/add-card-form";
 import { DeleteCardButton } from "@/components/delete-card-button";
-import { DueCards } from "@/components/due-cards";
+
 import { getCards, getDecks, getOwnedDeck, isNestedIn, parseId, SEPARATOR } from "@/lib/decks";
 import { getCurrentUserId } from "@/lib/session";
 
@@ -44,7 +44,7 @@ export default async function DeckPage({ params }: PageProps<"/decks/[id]">) {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">{segments.at(-1)}</h1>
           <p className="mt-1 text-sm text-foreground/60">
-            {deck.subject} · {cards.length} cards · {deck.isPublic ? "Public" : "Private"}
+            {cards.length} cards · {deck.isPublic ? "Public" : "Private"}
           </p>
         </div>
         <div className="flex gap-2">
@@ -67,7 +67,7 @@ export default async function DeckPage({ params }: PageProps<"/decks/[id]">) {
         </div>
       </div>
 
-      <DueCards key={cards.map((c) => c.id).join(",")} deckId={deck.id} />
+
 
       {nested.length > 0 && (
         <section className="mt-6">
@@ -94,15 +94,15 @@ export default async function DeckPage({ params }: PageProps<"/decks/[id]">) {
             {cards.map((card) => (
               <li key={card.id} className="rounded-lg border border-foreground/10 p-4">
                 <div className="flex items-start justify-between gap-4">
-                  <p className="font-medium">{card.question}</p>
+                  <p className="font-medium">{card.front}</p>
                   <div className="flex shrink-0 items-center gap-3">
                     <span className="rounded-full border border-foreground/15 px-2 text-xs text-foreground/60">
-                      Box {card.box} · {card.source === "AI" ? "AI" : "Manual"}
+                      Box {card.box}
                     </span>
                     <DeleteCardButton cardId={card.id} />
                   </div>
                 </div>
-                <p className="mt-2 text-sm text-foreground/70">{card.answer}</p>
+                <p className="mt-2 text-sm text-foreground/70">{card.back}</p>
               </li>
             ))}
           </ol>

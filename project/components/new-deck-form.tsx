@@ -27,7 +27,6 @@ export function NewDeckForm() {
   const [reload, setReload] = useState(0);
   const [parent, setParent] = useState("");
   const [name, setName] = useState("");
-  const [subject, setSubject] = useState("");
   const [isPublic, setIsPublic] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -58,7 +57,7 @@ export function NewDeckForm() {
     try {
       const { deck } = await apiFetch<{ deck: PublicDeck }>("/api/decks", {
         method: "POST",
-        body: JSON.stringify({ name: fullName, subject, isPublic }),
+        body: JSON.stringify({ name: fullName, isPublic }),
       });
       router.push(`/decks/${deck.id}`);
       router.refresh();
@@ -126,26 +125,6 @@ export function NewDeckForm() {
         {fieldErrors.name && (
           <p id="name-error" className="mt-1 text-sm text-red-600 dark:text-red-400">
             {fieldErrors.name}
-          </p>
-        )}
-      </div>
-
-      <div>
-        <label htmlFor="subject" className="text-sm font-medium">
-          Subject
-        </label>
-        <input
-          id="subject"
-          value={subject}
-          onChange={(e) => setSubject(e.target.value)}
-          placeholder="e.g. Web development"
-          aria-invalid={Boolean(fieldErrors.subject)}
-          aria-describedby={fieldErrors.subject ? "subject-error" : undefined}
-          className={inputClass}
-        />
-        {fieldErrors.subject && (
-          <p id="subject-error" className="mt-1 text-sm text-red-600 dark:text-red-400">
-            {fieldErrors.subject}
           </p>
         )}
       </div>

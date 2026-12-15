@@ -1,54 +1,48 @@
 [
   {
     "id": 1,
-    "ownerId": 1,
+    "ownerId": "3f0c2a8e-6b1d-4c7a-9e52-8d4b1f6a7c30",
     "name": "FSFSSR::S01: Web Rendering Strategies",
-    "subject": "Web development",
     "isPublic": true,
     "slug": "fsfssr-s01-web-rendering-strategies",
     "createdAt": "2026-09-10T18:30:00.000Z"
   },
   {
     "id": 2,
-    "ownerId": 1,
+    "ownerId": "3f0c2a8e-6b1d-4c7a-9e52-8d4b1f6a7c30",
     "name": "FSFSSR::S02: Routing & Layouts",
-    "subject": "Web development",
     "isPublic": false,
     "slug": null,
     "createdAt": "2026-09-17T18:30:00.000Z"
   },
   {
     "id": 3,
-    "ownerId": 1,
+    "ownerId": "3f0c2a8e-6b1d-4c7a-9e52-8d4b1f6a7c30",
     "name": "CS_101",
-    "subject": "Computer science",
     "isPublic": true,
     "slug": "cs-101",
     "createdAt": "2026-09-05T09:15:00.000Z"
   },
   {
     "id": 4,
-    "ownerId": 1,
+    "ownerId": "3f0c2a8e-6b1d-4c7a-9e52-8d4b1f6a7c30",
     "name": "Not a course, just my ccna prep",
-    "subject": "Networking",
     "isPublic": false,
     "slug": null,
     "createdAt": "2026-10-01T20:00:00.000Z"
   },
   {
     "id": 5,
-    "ownerId": 1,
+    "ownerId": "3f0c2a8e-6b1d-4c7a-9e52-8d4b1f6a7c30",
     "name": "French Lang Deck::Verbs::Present Tense",
-    "subject": "Languages",
     "isPublic": true,
     "slug": "french-verbs-present-tense",
     "createdAt": "2026-10-12T17:45:00.000Z"
   },
   {
     "id": 6,
-    "ownerId": 1,
+    "ownerId": "3f0c2a8e-6b1d-4c7a-9e52-8d4b1f6a7c30",
     "name": "French Lang Deck::Vocabulary::Food",
-    "subject": "Languages",
     "isPublic": false,
     "slug": null,
     "createdAt": "2026-10-20T17:45:00.000Z"
