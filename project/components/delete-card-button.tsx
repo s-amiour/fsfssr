@@ -6,6 +6,7 @@ import { apiFetch } from "@/lib/api-client";
 
 export function DeleteCardButton({ cardId }: { cardId: number }) {
   const router = useRouter();
+  const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -18,8 +19,11 @@ export function DeleteCardButton({ cardId }: { cardId: number }) {
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not delete the card.");
       setDeleting(false);
+      setConfirming(false);
     }
   }
+
+  const linkClass = "text-xs underline-offset-4 hover:underline disabled:opacity-50";
 
   return (
     <span className="flex items-center gap-2">
@@ -28,14 +32,26 @@ export function DeleteCardButton({ cardId }: { cardId: number }) {
           {error}
         </span>
       )}
-      <button
-        type="button"
-        onClick={onDelete}
-        disabled={deleting}
-        className="text-xs text-foreground/60 underline-offset-4 hover:text-red-600 hover:underline disabled:opacity-50"
-      >
-        {deleting ? "Deleting…" : "Delete"}
-      </button>
+      {confirming ? (
+        <>
+          <button type="button" onClick={onDelete} disabled={deleting} className={`${linkClass} text-red-600 dark:text-red-400`}>
+            {deleting ? "Deleting…" : "Confirm delete"}
+          </button>
+          {!deleting && (
+            <button type="button" onClick={() => setConfirming(false)} className={`${linkClass} text-foreground/60`}>
+              Cancel
+            </button>
+          )}
+        </>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setConfirming(true)}
+          className={`${linkClass} text-foreground/60 hover:text-red-600`}
+        >
+          Delete
+        </button>
+      )}
     </span>
   );
 }
