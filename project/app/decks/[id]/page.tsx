@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AddCardForm } from "@/components/add-card-form";
 import { DeleteCardButton } from "@/components/delete-card-button";
-import { DueCards } from "@/components/due-cards";
+import { EditCardButton } from "@/components/edit-card-button";
 import { getCards, getDecks, getOwnedDeck, isNestedIn, parseId, SEPARATOR } from "@/lib/decks";
 import { getCurrentUserId } from "@/lib/session";
 
@@ -27,24 +27,14 @@ export default async function DeckPage({ params }: PageProps<"/decks/[id]">) {
 
   const [cards, decks] = await Promise.all([getCards(deck.id), getDecks(getCurrentUserId())]);
   const nested = decks.filter((d) => isNestedIn(deck, d));
-  const segments = deck.name.split(SEPARATOR);
 
   return (
     <article className="mx-auto w-full max-w-5xl px-4 py-8">
-      <nav aria-label="Breadcrumb" className="text-sm text-foreground/60">
-        <Link href="/" className="hover:text-foreground">
-          My decks
-        </Link>
-        {segments.slice(0, -1).map((segment, i) => (
-          <span key={i}> / {segment}</span>
-        ))}
-      </nav>
-
-      <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{segments.at(-1)}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight break-words">{deck.name}</h1>
           <p className="mt-1 text-sm text-foreground/60">
-            {deck.subject} · {cards.length} cards · {deck.isPublic ? "Public" : "Private"}
+            {cards.length} {cards.length === 1 ? "card" : "cards"} · {deck.isPublic ? "Public" : "Private"}
           </p>
         </div>
         <div className="flex gap-2">
@@ -66,8 +56,6 @@ export default async function DeckPage({ params }: PageProps<"/decks/[id]">) {
           </button>
         </div>
       </div>
-
-      <DueCards key={cards.map((c) => c.id).join(",")} deckId={deck.id} />
 
       {nested.length > 0 && (
         <section className="mt-6">
@@ -94,15 +82,14 @@ export default async function DeckPage({ params }: PageProps<"/decks/[id]">) {
             {cards.map((card) => (
               <li key={card.id} className="rounded-lg border border-foreground/10 p-4">
                 <div className="flex items-start justify-between gap-4">
-                  <p className="font-medium">{card.question}</p>
+                  <p className="font-medium whitespace-pre-wrap">{card.front}</p>
                   <div className="flex shrink-0 items-center gap-3">
-                    <span className="rounded-full border border-foreground/15 px-2 text-xs text-foreground/60">
-                      Box {card.box} · {card.source === "AI" ? "AI" : "Manual"}
-                    </span>
+                    <EditCardButton key={`${card.front}|${card.back}`} card={card} />
                     <DeleteCardButton cardId={card.id} />
+                    <span className="rounded-full border border-foreground/15 px-2 text-xs text-foreground/60">Box {card.box}</span>
                   </div>
                 </div>
-                <p className="mt-2 text-sm text-foreground/70">{card.answer}</p>
+                <p className="mt-2 text-sm whitespace-pre-wrap text-foreground/70">{card.back}</p>
               </li>
             ))}
           </ol>

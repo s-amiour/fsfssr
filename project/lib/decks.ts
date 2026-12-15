@@ -2,7 +2,7 @@ import "server-only";
 import { unprocessable } from "./http";
 import { mutate, nextId, readJson, type ReadOptions } from "./store";
 import type { Card, Deck, DeckNode, PublicDeck, Review } from "./types";
-import { SEPARATOR, type CreateCardInput, type CreateDeckInput } from "./validation";
+import { SEPARATOR, type CreateCardInput, type CreateDeckInput, type UpdateCardInput } from "./validation";
 
 export { SEPARATOR };
 export type { ReadOptions };
@@ -10,11 +10,11 @@ export type { ReadOptions };
 const byName = (a: Deck, b: Deck) => a.name.localeCompare(b.name);
 
 export function toPublicDeck(deck: Deck): PublicDeck {
-  const { id, name, subject, isPublic, slug, createdAt } = deck;
-  return { id, name, subject, isPublic, slug, createdAt };
+  const { id, name, isPublic, slug, createdAt } = deck;
+  return { id, name, isPublic, slug, createdAt };
 }
 
-export async function getDecks(userId: number, options?: ReadOptions): Promise<Deck[]> {
+export async function getDecks(userId: string, options?: ReadOptions): Promise<Deck[]> {
   const decks = await readJson<Deck[]>("decks.json", options);
   return decks.filter((d) => d.ownerId === userId).sort(byName);
 }
@@ -24,7 +24,7 @@ export async function getDeck(id: number, options?: ReadOptions): Promise<Deck |
   return decks.find((d) => d.id === id) ?? null;
 }
 
-export async function getOwnedDeck(id: number, userId: number, options?: ReadOptions): Promise<Deck | null> {
+export async function getOwnedDeck(id: number, userId: string, options?: ReadOptions): Promise<Deck | null> {
   const deck = await getDeck(id, options);
   return deck && deck.ownerId === userId ? deck : null;
 }
@@ -45,14 +45,6 @@ export async function getCards(deckId: number, options?: ReadOptions): Promise<C
 }
 
 export const isNestedIn = (parent: Deck, deck: Deck) => deck.name.startsWith(`${parent.name}${SEPARATOR}`);
-
-export async function getDueCards(deck: Deck, now = new Date(), options?: ReadOptions): Promise<Card[]> {
-  const [decks, cards] = await Promise.all([getDecks(deck.ownerId, options), readJson<Card[]>("cards.json")]);
-  const deckIds = new Set([deck.id, ...decks.filter((d) => isNestedIn(deck, d)).map((d) => d.id)]);
-  return cards
-    .filter((c) => deckIds.has(c.deckId) && new Date(c.dueAt) <= now)
-    .sort((a, b) => a.dueAt.localeCompare(b.dueAt));
-}
 
 export function parseId(raw: string): number | null {
   if (!/^\d+$/.test(raw)) return null;
@@ -118,7 +110,7 @@ function uniqueSlug(name: string, decks: Deck[]): string {
   return slug;
 }
 
-export function createDeck(userId: number, input: CreateDeckInput): Promise<Deck> {
+export function createDeck(userId: string, input: CreateDeckInput): Promise<Deck> {
   return mutate<Deck, Deck>("decks.json", (decks) => {
     const lower = input.name.toLowerCase();
     if (decks.some((d) => d.ownerId === userId && d.name.toLowerCase() === lower)) {
@@ -130,7 +122,6 @@ export function createDeck(userId: number, input: CreateDeckInput): Promise<Deck
       id: nextId(decks),
       ownerId: userId,
       name: input.name,
-      subject: input.subject,
       isPublic: input.isPublic,
       slug: input.isPublic ? uniqueSlug(input.name, decks) : null,
       createdAt: new Date().toISOString(),
@@ -145,11 +136,9 @@ export function createCard(deckId: number, input: CreateCardInput): Promise<Card
     const card: Card = {
       id: nextId(cards),
       deckId,
-      question: input.question,
-      answer: input.answer,
-      source: "MANUAL",
+      front: input.front,
+      back: input.back,
       box: 1,
-      dueAt: new Date().toISOString(),
     };
     cards.push(card);
     return card;
@@ -159,6 +148,16 @@ export function createCard(deckId: number, input: CreateCardInput): Promise<Card
 export async function getCard(id: number): Promise<Card | null> {
   const cards = await readJson<Card[]>("cards.json");
   return cards.find((c) => c.id === id) ?? null;
+}
+
+export function updateCard(id: number, input: UpdateCardInput): Promise<Card | null> {
+  return mutate<Card, Card | null>("cards.json", (cards) => {
+    const card = cards.find((c) => c.id === id);
+    if (!card) return null;
+    if (input.front !== undefined) card.front = input.front;
+    if (input.back !== undefined) card.back = input.back;
+    return { ...card };
+  });
 }
 
 export async function deleteCard(id: number): Promise<boolean> {

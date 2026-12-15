@@ -24,7 +24,7 @@ export default async function ExplorePage() {
               >
                 <p className="font-medium">{deck.name}</p>
                 <p className="mt-1 text-sm text-foreground/60">
-                  {deck.subject} · {counts.get(deck.id) ?? 0} cards
+                  {counts.get(deck.id) ?? 0} cards
                 </p>
               </Link>
             </li>

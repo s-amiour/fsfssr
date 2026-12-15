@@ -1,9 +1,8 @@
-export type CardSource = "AI" | "MANUAL";
 export type ReviewResult = "PASS" | "AGAIN";
 export type Box = 1 | 2 | 3 | 4 | 5;
 
 export interface User {
-  id: number;
+  id: string;
   name: string;
   email: string;
   createdAt: string;
@@ -11,9 +10,8 @@ export interface User {
 
 export interface Deck {
   id: number;
-  ownerId: number;
+  ownerId: string;
   name: string;
-  subject: string;
   isPublic: boolean;
   slug: string | null;
   createdAt: string;
@@ -24,17 +22,15 @@ export type PublicDeck = Omit<Deck, "ownerId">;
 export interface Card {
   id: number;
   deckId: number;
-  question: string;
-  answer: string;
-  source: CardSource;
+  front: string;
+  back: string;
   box: Box;
-  dueAt: string;
 }
 
 export interface Review {
   id: number;
   cardId: number;
-  userId: number;
+  userId: string;
   result: ReviewResult;
   reviewedAt: string;
 }

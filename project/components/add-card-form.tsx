@@ -7,8 +7,8 @@ import type { Card } from "@/lib/types";
 
 export function AddCardForm({ deckId }: { deckId: number }) {
   const router = useRouter();
-  const [question, setQuestion] = useState("");
-  const [answer, setAnswer] = useState("");
+  const [front, setFront] = useState("");
+  const [back, setBack] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -21,10 +21,10 @@ export function AddCardForm({ deckId }: { deckId: number }) {
     try {
       await apiFetch<{ card: Card }>(`/api/decks/${deckId}/cards`, {
         method: "POST",
-        body: JSON.stringify({ question, answer }),
+        body: JSON.stringify({ front, back }),
       });
-      setQuestion("");
-      setAnswer("");
+      setFront("");
+      setBack("");
       router.refresh();
     } catch (error) {
       if (error instanceof ApiClientError) {
@@ -44,31 +44,31 @@ export function AddCardForm({ deckId }: { deckId: number }) {
   return (
     <form onSubmit={onSubmit} noValidate className="mt-2 space-y-3 rounded-lg border border-foreground/10 p-4">
       <div>
-        <label htmlFor="question" className="text-sm font-medium">
-          Question
+        <label htmlFor="front" className="text-sm font-medium">
+          Front
         </label>
         <input
-          id="question"
-          value={question}
-          onChange={(e) => setQuestion(e.target.value)}
-          aria-invalid={Boolean(fieldErrors.question)}
+          id="front"
+          value={front}
+          onChange={(e) => setFront(e.target.value)}
+          aria-invalid={Boolean(fieldErrors.front)}
           className={inputClass}
         />
-        {fieldErrors.question && <p className="mt-1 text-sm text-red-600 dark:text-red-400">{fieldErrors.question}</p>}
+        {fieldErrors.front && <p className="mt-1 text-sm text-red-600 dark:text-red-400">{fieldErrors.front}</p>}
       </div>
       <div>
-        <label htmlFor="answer" className="text-sm font-medium">
-          Answer
+        <label htmlFor="back" className="text-sm font-medium">
+          Back
         </label>
         <textarea
-          id="answer"
+          id="back"
           rows={3}
-          value={answer}
-          onChange={(e) => setAnswer(e.target.value)}
-          aria-invalid={Boolean(fieldErrors.answer)}
+          value={back}
+          onChange={(e) => setBack(e.target.value)}
+          aria-invalid={Boolean(fieldErrors.back)}
           className={inputClass}
         />
-        {fieldErrors.answer && <p className="mt-1 text-sm text-red-600 dark:text-red-400">{fieldErrors.answer}</p>}
+        {fieldErrors.back && <p className="mt-1 text-sm text-red-600 dark:text-red-400">{fieldErrors.back}</p>}
       </div>
       {formError && (
         <p role="alert" className="text-sm text-red-600 dark:text-red-400">

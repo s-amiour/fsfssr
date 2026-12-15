@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: PageProps<"/explore/[slug]">)
   const { slug } = await params;
   const deck = await getPublicDeckBySlug(slug);
   if (!deck) return { title: "Deck not found" };
-  return { title: deck.name, description: `${deck.subject} flashcard deck on Recall.` };
+  return { title: deck.name, description: `${deck.name}: a public flashcard deck on Recall.` };
 }
 
 export default async function PublicDeckPage({ params }: PageProps<"/explore/[slug]">) {
@@ -33,7 +33,7 @@ export default async function PublicDeckPage({ params }: PageProps<"/explore/[sl
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">{deck.name}</h1>
           <p className="mt-1 text-sm text-foreground/60">
-            {deck.subject} · {cards.length} cards
+            {cards.length} cards
           </p>
         </div>
         <button
@@ -49,8 +49,8 @@ export default async function PublicDeckPage({ params }: PageProps<"/explore/[sl
       <ol className="mt-6 space-y-3">
         {cards.map((card) => (
           <li key={card.id} className="rounded-lg border border-foreground/10 p-4">
-            <p className="font-medium">{card.question}</p>
-            <p className="mt-2 text-sm text-foreground/70">{card.answer}</p>
+            <p className="font-medium">{card.front}</p>
+            <p className="mt-2 text-sm text-foreground/70">{card.back}</p>
           </li>
         ))}
       </ol>
