@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getCards, getPublicDeckBySlug, getPublicDecks } from "@/lib/decks";
+import { getCardsIn, getPublicDeckBySlug, getPublicDecks, getSubtree, relativeName } from "@/lib/decks";
 
 export const revalidate = 600;
 
@@ -22,7 +22,9 @@ export default async function PublicDeckPage({ params }: PageProps<"/explore/[sl
   const deck = await getPublicDeckBySlug(slug);
   if (!deck) notFound();
 
-  const cards = await getCards(deck.id);
+  const subtree = getSubtree(deck, await getPublicDecks());
+  const cards = await getCardsIn(subtree);
+  const sourceOf = new Map(subtree.map((d) => [d.id, relativeName(deck, d)]));
 
   return (
     <article>
@@ -51,6 +53,7 @@ export default async function PublicDeckPage({ params }: PageProps<"/explore/[sl
           <li key={card.id} className="rounded-lg border border-foreground/10 p-4">
             <p className="font-medium">{card.front}</p>
             <p className="mt-2 text-sm text-foreground/70">{card.back}</p>
+            {card.deckId !== deck.id && <p className="mt-2 text-xs text-foreground/50">{sourceOf.get(card.deckId)}</p>}
           </li>
         ))}
       </ol>
