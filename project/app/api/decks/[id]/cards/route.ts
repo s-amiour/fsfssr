@@ -1,7 +1,7 @@
-import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { createCard, getOwnedDeck, parseId } from "@/lib/decks";
 import { badRequest, errorResponse, notFound, readBody, validate } from "@/lib/http";
+import { revalidateDeck } from "@/lib/revalidate";
 import { getCurrentUserId } from "@/lib/session";
 import { createCardSchema } from "@/lib/validation";
 
@@ -14,8 +14,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/decks/[id]/
     if (!deck) throw notFound(`Deck ${id} was not found.`);
     const input = validate(createCardSchema, await readBody(request));
     const card = await createCard(deck.id, input);
-    revalidatePath(`/decks/${deck.id}`);
-    if (deck.isPublic && deck.slug) revalidatePath(`/explore/${deck.slug}`);
+    await revalidateDeck(deck);
     return NextResponse.json({ card }, { status: 201 });
   } catch (error) {
     return errorResponse(error);
