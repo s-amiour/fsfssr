@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getCardCounts, getPublicDecks } from "@/lib/decks";
+import { getCardCounts, getPublicDecks, getSubtree } from "@/lib/decks";
 
 export const revalidate = 3600;
 
@@ -10,6 +10,8 @@ export const metadata: Metadata = {
 
 export default async function ExplorePage() {
   const [decks, counts] = await Promise.all([getPublicDecks(), getCardCounts()]);
+  const subtreeCount = (deck: (typeof decks)[number]) =>
+    getSubtree(deck, decks).reduce((sum, d) => sum + (counts.get(d.id) ?? 0), 0);
 
   return (
     <section>
@@ -24,7 +26,7 @@ export default async function ExplorePage() {
               >
                 <p className="font-medium">{deck.name}</p>
                 <p className="mt-1 text-sm text-foreground/60">
-                  {counts.get(deck.id) ?? 0} cards
+                  {subtreeCount(deck)} cards
                 </p>
               </Link>
             </li>

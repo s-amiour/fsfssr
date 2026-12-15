@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { AddCardForm } from "@/components/add-card-form";
 import { DeleteCardButton } from "@/components/delete-card-button";
 import { EditCardButton } from "@/components/edit-card-button";
-import { getCards, getDecks, getOwnedDeck, isNestedIn, parseId, SEPARATOR } from "@/lib/decks";
+import { getCardsIn, getDecks, getOwnedDeck, getSubtree, parseId, relativeName } from "@/lib/decks";
 import { getCurrentUserId } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -25,8 +25,11 @@ export default async function DeckPage({ params }: PageProps<"/decks/[id]">) {
   const deck = await findDeck(id, 1200);
   if (!deck) notFound();
 
-  const [cards, decks] = await Promise.all([getCards(deck.id), getDecks(getCurrentUserId())]);
-  const nested = decks.filter((d) => isNestedIn(deck, d));
+  const subtree = getSubtree(deck, await getDecks(getCurrentUserId()));
+  const nested = subtree.slice(1);
+  const cards = await getCardsIn(subtree);
+  const sourceOf = new Map(subtree.map((d) => [d.id, relativeName(deck, d)]));
+  const ownCount = cards.filter((c) => c.deckId === deck.id).length;
 
   return (
     <article className="mx-auto w-full max-w-5xl px-4 py-8">
@@ -34,7 +37,8 @@ export default async function DeckPage({ params }: PageProps<"/decks/[id]">) {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight break-words">{deck.name}</h1>
           <p className="mt-1 text-sm text-foreground/60">
-            {cards.length} {cards.length === 1 ? "card" : "cards"} · {deck.isPublic ? "Public" : "Private"}
+            {cards.length} {cards.length === 1 ? "card" : "cards"}
+            {nested.length > 0 && ` (${ownCount} in this deck)`} · {deck.isPublic ? "Public" : "Private"}
           </p>
         </div>
         <div className="flex gap-2">
@@ -67,7 +71,7 @@ export default async function DeckPage({ params }: PageProps<"/decks/[id]">) {
                   href={`/decks/${d.id}`}
                   className="block rounded-md border border-foreground/10 px-3 py-1.5 text-sm hover:border-foreground/30"
                 >
-                  {d.name.slice(deck.name.length + SEPARATOR.length)}
+                  {relativeName(deck, d)}
                 </Link>
               </li>
             ))}
@@ -89,6 +93,11 @@ export default async function DeckPage({ params }: PageProps<"/decks/[id]">) {
                     <span className="rounded-full border border-foreground/15 px-2 text-xs text-foreground/60">Box {card.box}</span>
                   </div>
                 </div>
+                {card.deckId !== deck.id && (
+                  <Link href={`/decks/${card.deckId}`} className="mt-1 block text-xs text-foreground/50 hover:underline">
+                    {sourceOf.get(card.deckId)}
+                  </Link>
+                )}
                 <p className="mt-2 text-sm whitespace-pre-wrap text-foreground/70">{card.back}</p>
               </li>
             ))}

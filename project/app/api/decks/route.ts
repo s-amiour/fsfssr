@@ -2,6 +2,7 @@ import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { createDeck, getDecks, toPublicDeck } from "@/lib/decks";
 import { errorResponse, readBody, validate } from "@/lib/http";
+import { revalidateDeck } from "@/lib/revalidate";
 import { getCurrentUserId } from "@/lib/session";
 import { createDeckSchema } from "@/lib/validation";
 
@@ -20,6 +21,7 @@ export async function POST(request: Request) {
     const deck = await createDeck(getCurrentUserId(), input);
     revalidatePath("/");
     if (deck.isPublic) revalidatePath("/explore");
+    await revalidateDeck(deck);
     return NextResponse.json(
       { deck: toPublicDeck(deck) },
       { status: 201, headers: { Location: `/api/decks/${deck.id}` } },
