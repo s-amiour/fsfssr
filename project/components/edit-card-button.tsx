@@ -57,9 +57,14 @@ export function EditCardButton({ card }: { card: Card }) {
       <button
         type="button"
         onClick={open}
-        className="text-xs text-foreground/60 underline-offset-4 hover:text-foreground hover:underline"
+        aria-label="Edit card"
+        title="Edit card"
+        className="flex size-9 items-center justify-center rounded-md text-blue-600 hover:bg-blue-500/10 dark:text-blue-400"
       >
-        Edit
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="size-5" aria-hidden="true">
+          <path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+          <path d="M18.4 2.6a2.1 2.1 0 1 1 3 3L12 15l-4 1 1-4Z" />
+        </svg>
       </button>
       <dialog
         ref={dialogRef}
