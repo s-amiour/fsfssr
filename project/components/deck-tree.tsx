@@ -50,8 +50,15 @@ function Branch({
                 <span className="size-6 shrink-0" aria-hidden="true" />
               )}
               {node.deck ? (
-                <Link href={`/decks/${node.deck.id}`} className="truncate text-sm hover:underline">
-                  {node.label}
+                <Link
+                  href={`/decks/${node.deck.id}`}
+                  title={node.deck.description ?? undefined}
+                  className="flex min-w-0 items-baseline gap-3 text-sm hover:underline"
+                >
+                  <span className="truncate">{node.label}</span>
+                  {node.deck.subject && (
+                    <span className="truncate text-xs text-foreground/50">{node.deck.subject}</span>
+                  )}
                 </Link>
               ) : (
                 <span className="truncate text-sm text-foreground/70">{node.label}</span>

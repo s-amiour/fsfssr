@@ -20,7 +20,6 @@ export async function POST(request: Request) {
     const input = validate(createDeckSchema, await readBody(request));
     const deck = await createDeck(getCurrentUserId(), input);
     revalidatePath("/");
-    if (deck.isPublic) revalidatePath("/explore");
     await revalidateDeck(deck);
     return NextResponse.json(
       { deck: toPublicDeck(deck) },

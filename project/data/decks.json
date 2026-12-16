@@ -3,6 +3,8 @@
     "id": 1,
     "ownerId": "3f0c2a8e-6b1d-4c7a-9e52-8d4b1f6a7c30",
     "name": "FSFSSR::S01: Web Rendering Strategies",
+    "subject": "Web Rendering",
+    "description": "CSR, SSR, SSG and ISR: where and when the HTML is built, and how to pick one per page.",
     "isPublic": true,
     "slug": "fsfssr-s01-web-rendering-strategies",
     "createdAt": "2026-09-10T18:30:00.000Z"
@@ -11,6 +13,8 @@
     "id": 2,
     "ownerId": "3f0c2a8e-6b1d-4c7a-9e52-8d4b1f6a7c30",
     "name": "FSFSSR::S02: Routing & Layouts",
+    "subject": "Next.js Routing",
+    "description": "File-based routing, nested layouts, dynamic segments and client-side navigation.",
     "isPublic": false,
     "slug": null,
     "createdAt": "2026-09-17T18:30:00.000Z"
@@ -19,6 +23,8 @@
     "id": 3,
     "ownerId": "3f0c2a8e-6b1d-4c7a-9e52-8d4b1f6a7c30",
     "name": "CS_101",
+    "subject": "Web Development",
+    "description": "Intro course notes: HTML, CSS, HTTP and the basics of how the web works.",
     "isPublic": true,
     "slug": "cs-101",
     "createdAt": "2026-09-05T09:15:00.000Z"
@@ -27,6 +33,8 @@
     "id": 4,
     "ownerId": "3f0c2a8e-6b1d-4c7a-9e52-8d4b1f6a7c30",
     "name": "Not a course, just my ccna prep",
+    "subject": "Networking",
+    "description": "Personal CCNA prep: OSI layers, subnetting, VLANs and routing protocols.",
     "isPublic": false,
     "slug": null,
     "createdAt": "2026-10-01T20:00:00.000Z"
@@ -35,6 +43,8 @@
     "id": 5,
     "ownerId": "3f0c2a8e-6b1d-4c7a-9e52-8d4b1f6a7c30",
     "name": "French Lang Deck::Verbs::Present Tense",
+    "subject": "French Grammar",
+    "description": "Present tense conjugation of regular -er, -ir, -re verbs and the common irregulars.",
     "isPublic": true,
     "slug": "french-verbs-present-tense",
     "createdAt": "2026-10-12T17:45:00.000Z"
@@ -43,6 +53,8 @@
     "id": 6,
     "ownerId": "3f0c2a8e-6b1d-4c7a-9e52-8d4b1f6a7c30",
     "name": "French Lang Deck::Vocabulary::Food",
+    "subject": "French Vocabulary",
+    "description": "Food, drinks and ordering at a restaurant.",
     "isPublic": false,
     "slug": null,
     "createdAt": "2026-10-20T17:45:00.000Z"
@@ -51,6 +63,8 @@
     "id": 7,
     "ownerId": "3f0c2a8e-6b1d-4c7a-9e52-8d4b1f6a7c30",
     "name": "FSFSSR",
+    "subject": "Full-Stack Development",
+    "description": "Full-Stack Framework with SSR course, one nested deck per session.",
     "isPublic": false,
     "slug": null,
     "createdAt": "2026-09-10T18:30:00.000Z"
@@ -59,6 +73,8 @@
     "id": 8,
     "ownerId": "3f0c2a8e-6b1d-4c7a-9e52-8d4b1f6a7c30",
     "name": "French Lang Deck",
+    "subject": "French",
+    "description": null,
     "isPublic": false,
     "slug": null,
     "createdAt": "2026-10-12T17:45:00.000Z"
@@ -67,6 +83,8 @@
     "id": 9,
     "ownerId": "3f0c2a8e-6b1d-4c7a-9e52-8d4b1f6a7c30",
     "name": "French Lang Deck::Verbs",
+    "subject": "French Grammar",
+    "description": null,
     "isPublic": false,
     "slug": null,
     "createdAt": "2026-10-12T17:45:00.000Z"
@@ -75,6 +93,8 @@
     "id": 10,
     "ownerId": "3f0c2a8e-6b1d-4c7a-9e52-8d4b1f6a7c30",
     "name": "French Lang Deck::Vocabulary",
+    "subject": "French Vocabulary",
+    "description": null,
     "isPublic": false,
     "slug": null,
     "createdAt": "2026-10-20T17:45:00.000Z"

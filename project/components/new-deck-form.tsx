@@ -27,7 +27,8 @@ export function NewDeckForm() {
   const [reload, setReload] = useState(0);
   const [parent, setParent] = useState("");
   const [name, setName] = useState("");
-  const [isPublic, setIsPublic] = useState(false);
+  const [subject, setSubject] = useState("");
+  const [description, setDescription] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -57,7 +58,7 @@ export function NewDeckForm() {
     try {
       const { deck } = await apiFetch<{ deck: PublicDeck }>("/api/decks", {
         method: "POST",
-        body: JSON.stringify({ name: fullName, isPublic }),
+        body: JSON.stringify({ name: fullName, subject, description }),
       });
       router.push(`/decks/${deck.id}`);
       router.refresh();
@@ -74,6 +75,9 @@ export function NewDeckForm() {
 
   const inputClass =
     "mt-1 w-full rounded-md border border-foreground/15 bg-transparent px-3 py-2 text-sm outline-none focus:border-foreground/50";
+
+  const optionClass = "bg-white text-black";
+  const optionalTag = <span className="ml-1 text-xs font-normal text-blue-600 dark:text-blue-400">(optional)</span>;
 
   return (
     <form onSubmit={onSubmit} noValidate className="mt-6 space-y-5">
@@ -99,9 +103,11 @@ export function NewDeckForm() {
             <p className="mt-1 text-sm text-foreground/60">You have no decks yet. This one will be at the top level.</p>
           ) : (
             <select id="parent" value={parent} onChange={(e) => setParent(e.target.value)} className={inputClass}>
-              <option value="">None (top level)</option>
+              <option value="" className={optionClass}>
+                None (root)
+              </option>
               {decks.paths.map((path) => (
-                <option key={path} value={path}>
+                <option key={path} value={path} className={optionClass}>
                   {path.split(SEPARATOR).join(" / ")}
                 </option>
               ))}
@@ -117,7 +123,7 @@ export function NewDeckForm() {
           id="name"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder={`e.g. S03: Server Components, or Course${SEPARATOR}Chapter`}
+          placeholder={`e.g. ING_NDMS, or Course${SEPARATOR}Chapter`}
           aria-invalid={Boolean(fieldErrors.name)}
           aria-describedby={fieldErrors.name ? "name-error" : undefined}
           className={inputClass}
@@ -129,10 +135,50 @@ export function NewDeckForm() {
         )}
       </div>
 
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={isPublic} onChange={(e) => setIsPublic(e.target.checked)} />
-        Make this deck public on Explore
-      </label>
+      <div>
+        <label htmlFor="subject" className="text-sm font-medium">
+          Subject
+          {optionalTag}
+        </label>
+        <input
+          id="subject"
+          value={subject}
+          onChange={(e) => setSubject(e.target.value)}
+          placeholder="e.g. Web Development"
+          aria-invalid={Boolean(fieldErrors.subject)}
+          aria-describedby={fieldErrors.subject ? "subject-error" : undefined}
+          className={inputClass}
+        />
+        {fieldErrors.subject && (
+          <p id="subject-error" className="mt-1 text-sm text-red-600 dark:text-red-400">
+            {fieldErrors.subject}
+          </p>
+        )}
+      </div>
+
+      <div>
+        <label htmlFor="description" className="text-sm font-medium">
+          Description
+          {optionalTag}
+        </label>
+        <textarea
+          id="description"
+          rows={2}
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          placeholder="What is this deck for?"
+          aria-invalid={Boolean(fieldErrors.description)}
+          aria-describedby={fieldErrors.description ? "description-error" : undefined}
+          className={inputClass}
+        />
+        {fieldErrors.description && (
+          <p id="description-error" className="mt-1 text-sm text-red-600 dark:text-red-400">
+            {fieldErrors.description}
+          </p>
+        )}
+      </div>
+
+      <p className="text-sm text-foreground/60">New decks start private. Add at least one card, then publish it on Explore from the deck page.</p>
 
       {formError && (
         <p role="alert" className="text-sm text-red-600 dark:text-red-400">
@@ -145,7 +191,7 @@ export function NewDeckForm() {
         disabled={submitting}
         className="rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50"
       >
-        {submitting ? "Creating…" : "Create deck"}
+        {submitting ? "Creating…" : "Create"}
       </button>
     </form>
   );

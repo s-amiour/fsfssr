@@ -2,7 +2,13 @@ import "server-only";
 import { unprocessable } from "./http";
 import { mutate, nextId, readJson, type ReadOptions } from "./store";
 import type { Card, Deck, DeckNode, PublicDeck, Review } from "./types";
-import { SEPARATOR, type CreateCardInput, type CreateDeckInput, type UpdateCardInput } from "./validation";
+import {
+  SEPARATOR,
+  type CreateCardInput,
+  type CreateDeckInput,
+  type UpdateCardInput,
+  type UpdateDeckInput,
+} from "./validation";
 
 export { SEPARATOR };
 export type { ReadOptions };
@@ -10,8 +16,8 @@ export type { ReadOptions };
 const byName = (a: Deck, b: Deck) => a.name.localeCompare(b.name);
 
 export function toPublicDeck(deck: Deck): PublicDeck {
-  const { id, name, isPublic, slug, createdAt } = deck;
-  return { id, name, isPublic, slug, createdAt };
+  const { id, name, subject, description, isPublic, slug, createdAt } = deck;
+  return { id, name, subject, description, isPublic, slug, createdAt };
 }
 
 export async function getDecks(userId: string, options?: ReadOptions): Promise<Deck[]> {
@@ -29,14 +35,51 @@ export async function getOwnedDeck(id: number, userId: string, options?: ReadOpt
   return deck && deck.ownerId === userId ? deck : null;
 }
 
-export async function getPublicDecks(options?: ReadOptions): Promise<Deck[]> {
-  const decks = await readJson<Deck[]>("decks.json", options);
-  return decks.filter((d) => d.isPublic).sort(byName);
+export interface PublishedDeck {
+  deck: Deck;
+  subtree: Deck[];
+  cards: Card[];
 }
 
-export async function getPublicDeckBySlug(slug: string, options?: ReadOptions): Promise<Deck | null> {
-  const decks = await readJson<Deck[]>("decks.json", options);
-  return decks.find((d) => d.isPublic && d.slug === slug) ?? null;
+export function getVisibleSubtree(deck: Deck, decks: Deck[]): Deck[] {
+  const byPath = new Map(decks.filter((d) => d.ownerId === deck.ownerId).map((d) => [d.name, d]));
+  const depth = deck.name.split(SEPARATOR).length;
+  return getSubtree(deck, decks).filter((d) => {
+    if (d.id === deck.id) return true;
+    const segments = d.name.split(SEPARATOR);
+    for (let i = depth + 1; i <= segments.length; i++) {
+      const level = byPath.get(segments.slice(0, i).join(SEPARATOR));
+      if (level && !level.isPublic) return false;
+    }
+    return true;
+  });
+}
+
+function publish(deck: Deck, decks: Deck[], cards: Card[]): PublishedDeck | null {
+  if (!deck.isPublic || !deck.slug) return null;
+  const subtree = getVisibleSubtree(deck, decks);
+  const ids = new Set(subtree.map((d) => d.id));
+  const visible = cards.filter((c) => ids.has(c.deckId));
+  return visible.length > 0 ? { deck, subtree, cards: visible } : null;
+}
+
+export async function getPublishedDecks(options?: ReadOptions): Promise<PublishedDeck[]> {
+  const [decks, cards] = await Promise.all([readJson<Deck[]>("decks.json", options), readJson<Card[]>("cards.json")]);
+  return decks
+    .filter((d) => d.isPublic)
+    .sort(byName)
+    .flatMap((d) => publish(d, decks, cards) ?? []);
+}
+
+export async function getPublishedDeck(slug: string, options?: ReadOptions): Promise<PublishedDeck | null> {
+  const [decks, cards] = await Promise.all([readJson<Deck[]>("decks.json", options), readJson<Card[]>("cards.json")]);
+  const deck = decks.find((d) => d.isPublic && d.slug === slug);
+  return deck ? publish(deck, decks, cards) : null;
+}
+
+export async function countVisibleCards(deck: Deck, options?: ReadOptions): Promise<number> {
+  const subtree = getVisibleSubtree(deck, await getDecks(deck.ownerId, options));
+  return (await getCardsIn(subtree)).length;
 }
 
 export async function getCards(deckId: number, options?: ReadOptions): Promise<Card[]> {
@@ -102,13 +145,6 @@ export function buildTree(decks: Deck[]): DeckNode[] {
   return roots;
 }
 
-export async function getCardCounts(options?: ReadOptions): Promise<Map<number, number>> {
-  const cards = await readJson<Card[]>("cards.json", options);
-  const counts = new Map<number, number>();
-  for (const card of cards) counts.set(card.deckId, (counts.get(card.deckId) ?? 0) + 1);
-  return counts;
-}
-
 function slugify(name: string): string {
   return (
     name
@@ -128,7 +164,11 @@ function uniqueSlug(name: string, decks: Deck[]): string {
   return slug;
 }
 
+const emptyDeckError = (message = "Add at least one card before publishing this deck.") =>
+  unprocessable("The request body is invalid.", [{ field: "isPublic", message }]);
+
 export function createDeck(userId: string, input: CreateDeckInput): Promise<Deck> {
+  if (input.isPublic) return Promise.reject(emptyDeckError("A new deck has no cards yet. Add a card, then publish it from the deck page."));
   return mutate<Deck, Deck>("decks.json", (decks) => {
     const owned = (name: string) => {
       const lower = name.toLowerCase();
@@ -145,7 +185,16 @@ export function createDeck(userId: string, input: CreateDeckInput): Promise<Deck
         path = ancestor.name;
         continue;
       }
-      decks.push({ id: nextId(decks), ownerId: userId, name: path, isPublic: false, slug: null, createdAt });
+      decks.push({
+        id: nextId(decks),
+        ownerId: userId,
+        name: path,
+        subject: null,
+        description: null,
+        isPublic: false,
+        slug: null,
+        createdAt,
+      });
     }
 
     const name = path ? `${path}${SEPARATOR}${segments[segments.length - 1]}` : input.name;
@@ -158,13 +207,87 @@ export function createDeck(userId: string, input: CreateDeckInput): Promise<Deck
       id: nextId(decks),
       ownerId: userId,
       name,
-      isPublic: input.isPublic,
-      slug: input.isPublic ? uniqueSlug(name, decks) : null,
+      subject: input.subject,
+      description: input.description,
+      isPublic: false,
+      slug: null,
       createdAt,
     };
     decks.push(deck);
     return deck;
   });
+}
+
+const parentPath = (name: string) => name.split(SEPARATOR).slice(0, -1).join(SEPARATOR);
+
+export interface DeckChange {
+  deck: Deck;
+  renamed: Deck[];
+}
+
+export async function updateDeck(id: number, userId: string, input: UpdateDeckInput): Promise<DeckChange | null> {
+  const cards = input.isPublic ? await readJson<Card[]>("cards.json") : [];
+  return mutate<Deck, DeckChange | null>("decks.json", (decks) => {
+    const deck = decks.find((d) => d.id === id && d.ownerId === userId);
+    if (!deck) return null;
+    const renamed: Deck[] = [];
+
+    if (input.name !== undefined && input.name !== deck.name) {
+      const invalid = (message: string) => unprocessable("The request body is invalid.", [{ field: "name", message }]);
+      if (parentPath(input.name).toLowerCase() !== parentPath(deck.name).toLowerCase()) {
+        throw invalid("Only the last part of the name can change; moving a deck to another parent is not supported.");
+      }
+      const subtree = getSubtree(deck, decks);
+      const inSubtree = new Set(subtree.map((d) => d.id));
+      const taken = new Set(decks.filter((d) => d.ownerId === userId && !inSubtree.has(d.id)).map((d) => d.name.toLowerCase()));
+      const parent = parentPath(deck.name);
+      const leaf = input.name.split(SEPARATOR).at(-1);
+      const newName = parent ? `${parent}${SEPARATOR}${leaf}` : `${leaf}`;
+      const nextNames = subtree.map((d) => (d.id === deck.id ? newName : `${newName}${d.name.slice(deck.name.length)}`));
+      if (nextNames.some((n) => taken.has(n.toLowerCase()))) throw invalid("You already have a deck with this name.");
+      subtree.forEach((d, i) => {
+        d.name = nextNames[i];
+        if (d.id !== deck.id) renamed.push({ ...d });
+      });
+    }
+    if (input.subject !== undefined) deck.subject = input.subject;
+    if (input.description !== undefined) deck.description = input.description;
+    if (input.isPublic !== undefined) {
+      if (input.isPublic && !deck.isPublic) {
+        const ids = new Set(getVisibleSubtree(deck, decks).map((d) => d.id));
+        if (!cards.some((c) => ids.has(c.deckId))) throw emptyDeckError();
+      }
+      deck.isPublic = input.isPublic;
+      if (input.isPublic && !deck.slug) deck.slug = uniqueSlug(deck.name, decks);
+    }
+    return { deck: { ...deck }, renamed };
+  });
+}
+
+export async function deleteDeck(id: number, userId: string): Promise<Deck[]> {
+  const removed = await mutate<Deck, Deck[]>("decks.json", (decks) => {
+    const deck = decks.find((d) => d.id === id && d.ownerId === userId);
+    if (!deck) return [];
+    const subtree = getSubtree(deck, decks);
+    const ids = new Set(subtree.map((d) => d.id));
+    const kept = decks.filter((d) => !ids.has(d.id));
+    decks.splice(0, decks.length, ...kept);
+    return subtree;
+  });
+  if (removed.length === 0) return removed;
+
+  const deckIds = new Set(removed.map((d) => d.id));
+  const cardIds = await mutate<Card, Set<number>>("cards.json", (cards) => {
+    const gone = new Set(cards.filter((c) => deckIds.has(c.deckId)).map((c) => c.id));
+    const kept = cards.filter((c) => !gone.has(c.id));
+    cards.splice(0, cards.length, ...kept);
+    return gone;
+  });
+  await mutate<Review, void>("reviews.json", (reviews) => {
+    const kept = reviews.filter((r) => !cardIds.has(r.cardId));
+    reviews.splice(0, reviews.length, ...kept);
+  });
+  return removed;
 }
 
 export function createCard(deckId: number, input: CreateCardInput): Promise<Card> {
