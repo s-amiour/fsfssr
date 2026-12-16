@@ -12,6 +12,8 @@ export interface Deck {
   id: number;
   ownerId: string;
   name: string;
+  subject: string | null;
+  description: string | null;
   isPublic: boolean;
   slug: string | null;
   createdAt: string;

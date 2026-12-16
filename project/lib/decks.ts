@@ -10,8 +10,8 @@ export type { ReadOptions };
 const byName = (a: Deck, b: Deck) => a.name.localeCompare(b.name);
 
 export function toPublicDeck(deck: Deck): PublicDeck {
-  const { id, name, isPublic, slug, createdAt } = deck;
-  return { id, name, isPublic, slug, createdAt };
+  const { id, name, subject, description, isPublic, slug, createdAt } = deck;
+  return { id, name, subject, description, isPublic, slug, createdAt };
 }
 
 export async function getDecks(userId: string, options?: ReadOptions): Promise<Deck[]> {
@@ -145,7 +145,16 @@ export function createDeck(userId: string, input: CreateDeckInput): Promise<Deck
         path = ancestor.name;
         continue;
       }
-      decks.push({ id: nextId(decks), ownerId: userId, name: path, isPublic: false, slug: null, createdAt });
+      decks.push({
+        id: nextId(decks),
+        ownerId: userId,
+        name: path,
+        subject: null,
+        description: null,
+        isPublic: false,
+        slug: null,
+        createdAt,
+      });
     }
 
     const name = path ? `${path}${SEPARATOR}${segments[segments.length - 1]}` : input.name;
@@ -158,6 +167,8 @@ export function createDeck(userId: string, input: CreateDeckInput): Promise<Deck
       id: nextId(decks),
       ownerId: userId,
       name,
+      subject: null,
+      description: null,
       isPublic: input.isPublic,
       slug: input.isPublic ? uniqueSlug(name, decks) : null,
       createdAt,
