@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { BackLink } from "@/components/back-link";
 import { getPublishedDeck, getPublishedDecks, relativeName } from "@/lib/decks";
 
 export const revalidate = 600;
@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: PageProps<"/explore/[slug]">)
   const published = await getPublishedDeck(slug);
   if (!published) return { title: "Deck not found" };
   const { deck } = published;
-  return { title: deck.name, description: `${deck.name}: a public flashcard deck on Recall.` };
+  return { title: deck.name, description: deck.description ?? `${deck.name}: a public flashcard deck on Recall.` };
 }
 
 export default async function PublicDeckPage({ params }: PageProps<"/explore/[slug]">) {
@@ -28,14 +28,13 @@ export default async function PublicDeckPage({ params }: PageProps<"/explore/[sl
 
   return (
     <article>
-      <Link href="/explore" className="text-sm text-foreground/60 hover:text-foreground">
-        ← All public decks
-      </Link>
+      <BackLink href="/explore" label="Back to public decks" />
       <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{deck.name}</h1>
-          <p className="mt-1 text-sm text-foreground/60">
-            {cards.length} cards
+        <div className="min-w-0">
+          <h1 className="text-2xl font-semibold tracking-tight break-words">{deck.name}</h1>
+          <p className="mt-2 text-sm text-foreground/60">
+            {deck.subject && `${deck.subject} · `}
+            {cards.length} {cards.length === 1 ? "card" : "cards"}
           </p>
         </div>
         <button
@@ -47,16 +46,28 @@ export default async function PublicDeckPage({ params }: PageProps<"/explore/[sl
           Copy to my decks
         </button>
       </div>
+      {deck.description && (
+        <p className="mt-4 max-w-3xl text-sm break-words whitespace-pre-wrap text-foreground/70">{deck.description}</p>
+      )}
 
-      <ol className="mt-6 space-y-3">
-        {cards.map((card) => (
-          <li key={card.id} className="rounded-lg border border-foreground/10 p-4">
-            <p className="font-medium">{card.front}</p>
-            <p className="mt-2 text-sm text-foreground/70">{card.back}</p>
-            {card.deckId !== deck.id && <p className="mt-2 text-xs text-foreground/50">{sourceOf.get(card.deckId)}</p>}
-          </li>
-        ))}
-      </ol>
+      <section className="mt-8">
+        <h2 className="text-sm font-medium">Cards</h2>
+        <ol className="mt-2 space-y-3">
+          {cards.map((card) => (
+            <li key={card.id}>
+              <details className="group rounded-lg border border-foreground/10 p-4 open:border-foreground/30">
+                <summary className="cursor-pointer list-none">
+                  <p className="font-medium break-words whitespace-pre-wrap">{card.front}</p>
+                  {card.deckId !== deck.id && <p className="mt-1 text-xs text-foreground/50">{sourceOf.get(card.deckId)}</p>}
+                </summary>
+                <p className="mt-3 border-t border-foreground/10 pt-3 text-sm break-words whitespace-pre-wrap text-foreground/70">
+                  {card.back}
+                </p>
+              </details>
+            </li>
+          ))}
+        </ol>
+      </section>
     </article>
   );
 }
