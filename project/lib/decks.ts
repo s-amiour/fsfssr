@@ -2,7 +2,13 @@ import "server-only";
 import { unprocessable } from "./http";
 import { mutate, nextId, readJson, type ReadOptions } from "./store";
 import type { Card, Deck, DeckNode, PublicDeck, Review } from "./types";
-import { SEPARATOR, type CreateCardInput, type CreateDeckInput, type UpdateCardInput } from "./validation";
+import {
+  SEPARATOR,
+  type CreateCardInput,
+  type CreateDeckInput,
+  type UpdateCardInput,
+  type UpdateDeckInput,
+} from "./validation";
 
 export { SEPARATOR };
 export type { ReadOptions };
@@ -167,8 +173,8 @@ export function createDeck(userId: string, input: CreateDeckInput): Promise<Deck
       id: nextId(decks),
       ownerId: userId,
       name,
-      subject: null,
-      description: null,
+      subject: input.subject,
+      description: input.description,
       isPublic: input.isPublic,
       slug: input.isPublic ? uniqueSlug(name, decks) : null,
       createdAt,
@@ -176,6 +182,69 @@ export function createDeck(userId: string, input: CreateDeckInput): Promise<Deck
     decks.push(deck);
     return deck;
   });
+}
+
+const parentPath = (name: string) => name.split(SEPARATOR).slice(0, -1).join(SEPARATOR);
+
+export interface DeckChange {
+  deck: Deck;
+  renamed: Deck[];
+}
+
+export function updateDeck(id: number, userId: string, input: UpdateDeckInput): Promise<DeckChange | null> {
+  return mutate<Deck, DeckChange | null>("decks.json", (decks) => {
+    const deck = decks.find((d) => d.id === id && d.ownerId === userId);
+    if (!deck) return null;
+    const renamed: Deck[] = [];
+
+    if (input.name !== undefined && input.name !== deck.name) {
+      const invalid = (message: string) => unprocessable("The request body is invalid.", [{ field: "name", message }]);
+      if (parentPath(input.name).toLowerCase() !== parentPath(deck.name).toLowerCase()) {
+        throw invalid("Only the last part of the name can change; moving a deck to another parent is not supported.");
+      }
+      const subtree = getSubtree(deck, decks);
+      const inSubtree = new Set(subtree.map((d) => d.id));
+      const taken = new Set(decks.filter((d) => d.ownerId === userId && !inSubtree.has(d.id)).map((d) => d.name.toLowerCase()));
+      const parent = parentPath(deck.name);
+      const leaf = input.name.split(SEPARATOR).at(-1);
+      const newName = parent ? `${parent}${SEPARATOR}${leaf}` : `${leaf}`;
+      const nextNames = subtree.map((d) => (d.id === deck.id ? newName : `${newName}${d.name.slice(deck.name.length)}`));
+      if (nextNames.some((n) => taken.has(n.toLowerCase()))) throw invalid("You already have a deck with this name.");
+      subtree.forEach((d, i) => {
+        d.name = nextNames[i];
+        if (d.id !== deck.id) renamed.push({ ...d });
+      });
+    }
+    if (input.subject !== undefined) deck.subject = input.subject;
+    if (input.description !== undefined) deck.description = input.description;
+    return { deck: { ...deck }, renamed };
+  });
+}
+
+export async function deleteDeck(id: number, userId: string): Promise<Deck[]> {
+  const removed = await mutate<Deck, Deck[]>("decks.json", (decks) => {
+    const deck = decks.find((d) => d.id === id && d.ownerId === userId);
+    if (!deck) return [];
+    const subtree = getSubtree(deck, decks);
+    const ids = new Set(subtree.map((d) => d.id));
+    const kept = decks.filter((d) => !ids.has(d.id));
+    decks.splice(0, decks.length, ...kept);
+    return subtree;
+  });
+  if (removed.length === 0) return removed;
+
+  const deckIds = new Set(removed.map((d) => d.id));
+  const cardIds = await mutate<Card, Set<number>>("cards.json", (cards) => {
+    const gone = new Set(cards.filter((c) => deckIds.has(c.deckId)).map((c) => c.id));
+    const kept = cards.filter((c) => !gone.has(c.id));
+    cards.splice(0, cards.length, ...kept);
+    return gone;
+  });
+  await mutate<Review, void>("reviews.json", (reviews) => {
+    const kept = reviews.filter((r) => !cardIds.has(r.cardId));
+    reviews.splice(0, reviews.length, ...kept);
+  });
+  return removed;
 }
 
 export function createCard(deckId: number, input: CreateCardInput): Promise<Card> {
