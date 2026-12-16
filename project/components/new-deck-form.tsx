@@ -29,7 +29,6 @@ export function NewDeckForm() {
   const [name, setName] = useState("");
   const [subject, setSubject] = useState("");
   const [description, setDescription] = useState("");
-  const [isPublic, setIsPublic] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -59,7 +58,7 @@ export function NewDeckForm() {
     try {
       const { deck } = await apiFetch<{ deck: PublicDeck }>("/api/decks", {
         method: "POST",
-        body: JSON.stringify({ name: fullName, subject, description, isPublic }),
+        body: JSON.stringify({ name: fullName, subject, description }),
       });
       router.push(`/decks/${deck.id}`);
       router.refresh();
@@ -179,10 +178,7 @@ export function NewDeckForm() {
         )}
       </div>
 
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={isPublic} onChange={(e) => setIsPublic(e.target.checked)} />
-        Publish deck on Explore
-      </label>
+      <p className="text-sm text-foreground/60">New decks start private. Add at least one card, then publish it on Explore from the deck page.</p>
 
       {formError && (
         <p role="alert" className="text-sm text-red-600 dark:text-red-400">

@@ -7,7 +7,8 @@ import { DeckHeader } from "@/components/deck-header";
 import { DeleteDeckButton } from "@/components/delete-deck-button";
 import { DeleteCardButton } from "@/components/delete-card-button";
 import { EditCardButton } from "@/components/edit-card-button";
-import { getCardsIn, getDecks, getOwnedDeck, getSubtree, parseId, relativeName } from "@/lib/decks";
+import { PublishDeckButton } from "@/components/publish-deck-button";
+import { getCardsIn, getDecks, getOwnedDeck, getSubtree, getVisibleSubtree, parseId, relativeName } from "@/lib/decks";
 import { getCurrentUserId } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -28,9 +29,13 @@ export default async function DeckPage({ params }: PageProps<"/decks/[id]">) {
   const deck = await findDeck(id, 1200);
   if (!deck) notFound();
 
-  const subtree = getSubtree(deck, await getDecks(getCurrentUserId()));
+  const decks = await getDecks(getCurrentUserId());
+  const subtree = getSubtree(deck, decks);
   const nested = subtree.slice(1);
   const cards = await getCardsIn(subtree);
+  const visibleIds = new Set(getVisibleSubtree({ ...deck, isPublic: true }, decks).map((d) => d.id));
+  const publicCount = cards.filter((c) => visibleIds.has(c.deckId)).length;
+  const onExplore = deck.isPublic && Boolean(deck.slug) && publicCount > 0;
   const sourceOf = new Map(subtree.map((d) => [d.id, relativeName(deck, d)]));
   const ownCount = cards.filter((c) => c.deckId === deck.id).length;
 
@@ -47,11 +52,12 @@ export default async function DeckPage({ params }: PageProps<"/decks/[id]">) {
 
       <p className="mt-3 text-center text-sm text-foreground/60">
         {cards.length} {cards.length === 1 ? "card" : "cards"}
-        {nested.length > 0 && ` (${ownCount} in this deck)`} · {deck.isPublic ? "Public" : "Private"}
+        {nested.length > 0 && ` (${ownCount} in this deck)`} · {deck.isPublic ? (onExplore ? "Public" : "Public, hidden from Explore until it has a card") : "Private"}
       </p>
 
-      <div className="mt-4 flex justify-center gap-2">
-        {deck.isPublic && deck.slug && (
+      <div className="mt-4 flex flex-wrap justify-center gap-2">
+        <PublishDeckButton deckId={deck.id} isPublic={deck.isPublic} canPublish={publicCount > 0} />
+        {onExplore && (
           <Link
             href={`/explore/${deck.slug}`}
             className="rounded-md border border-foreground/15 px-3 py-1.5 text-sm hover:border-foreground/40"
