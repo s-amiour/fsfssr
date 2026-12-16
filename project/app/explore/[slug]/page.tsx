@@ -1,29 +1,29 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getCardsIn, getPublicDeckBySlug, getPublicDecks, getSubtree, relativeName } from "@/lib/decks";
+import { getPublishedDeck, getPublishedDecks, relativeName } from "@/lib/decks";
 
 export const revalidate = 600;
 
 export async function generateStaticParams() {
-  const decks = await getPublicDecks();
-  return decks.flatMap((deck) => (deck.slug ? [{ slug: deck.slug }] : []));
+  const decks = await getPublishedDecks();
+  return decks.flatMap(({ deck }) => (deck.slug ? [{ slug: deck.slug }] : []));
 }
 
 export async function generateMetadata({ params }: PageProps<"/explore/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const deck = await getPublicDeckBySlug(slug);
-  if (!deck) return { title: "Deck not found" };
+  const published = await getPublishedDeck(slug);
+  if (!published) return { title: "Deck not found" };
+  const { deck } = published;
   return { title: deck.name, description: `${deck.name}: a public flashcard deck on Recall.` };
 }
 
 export default async function PublicDeckPage({ params }: PageProps<"/explore/[slug]">) {
   const { slug } = await params;
-  const deck = await getPublicDeckBySlug(slug);
-  if (!deck) notFound();
+  const published = await getPublishedDeck(slug);
+  if (!published) notFound();
 
-  const subtree = getSubtree(deck, await getPublicDecks());
-  const cards = await getCardsIn(subtree);
+  const { deck, subtree, cards } = published;
   const sourceOf = new Map(subtree.map((d) => [d.id, relativeName(deck, d)]));
 
   return (

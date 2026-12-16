@@ -17,7 +17,7 @@ export async function PATCH(request: Request, ctx: RouteContext<"/api/decks/[id]
     const input = validate(updateDeckSchema, await readBody(request));
     const change = await updateDeck(id, getCurrentUserId(), input);
     if (!change) throw notFound(`Deck ${id} was not found.`);
-    await revalidateDecks([change.deck, ...change.renamed]);
+    await revalidateDecks([change.deck, ...change.renamed], { publicChanged: input.isPublic !== undefined });
     return NextResponse.json({ deck: toPublicDeck(change.deck) });
   } catch (error) {
     return errorResponse(error);

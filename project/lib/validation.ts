@@ -30,10 +30,15 @@ export const createDeckSchema = z.object({
 });
 
 export const updateDeckSchema = z
-  .object({ name: deckNameSchema.optional(), subject: subject.optional(), description: description.optional() })
+  .object({
+    name: deckNameSchema.optional(),
+    subject: subject.optional(),
+    description: description.optional(),
+    isPublic: z.boolean({ error: "isPublic must be a boolean." }).optional(),
+  })
   .refine(
-    (input) => input.name !== undefined || input.subject !== undefined || input.description !== undefined,
-    "Send name, subject, description, or any of them together.",
+    (input) => Object.values(input).some((value) => value !== undefined),
+    "Send name, subject, description, isPublic, or any of them together.",
   );
 
 const front = z.string({ error: "Front is required." }).trim().min(1, "Front is required.").max(500, "Front must be at most 500 characters.");
