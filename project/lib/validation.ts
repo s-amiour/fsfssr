@@ -50,7 +50,58 @@ export const updateCardSchema = z
   .object({ front: front.optional(), back: back.optional() })
   .refine((input) => input.front !== undefined || input.back !== undefined, "Send front, back, or both.");
 
+export const usernameSchema = z
+  .string({ error: "Username is required." })
+  .trim()
+  .min(3, "Username must be at least 3 characters.")
+  .max(32, "Username must be at most 32 characters.")
+  .regex(/^[A-Za-z0-9_.]+$/, "Username can only contain letters, digits, _ and .");
+
+export const passwordSchema = z
+  .string({ error: "Password is required." })
+  .min(8, "Password must be at least 8 characters.")
+  .max(256, "Password must be at most 256 characters.");
+
+const requiredString = (message: string) => z.string({ error: message }).min(1, message);
+
+const passwordsMatch = (input: { confirmPassword: string }, password: string | undefined) =>
+  password === undefined || input.confirmPassword === password;
+
+export const signupSchema = z
+  .object({
+    username: usernameSchema,
+    password: passwordSchema,
+    confirmPassword: z.string({ error: "Confirm your password." }),
+  })
+  .refine((input) => passwordsMatch(input, input.password), {
+    path: ["confirmPassword"],
+    message: "Passwords do not match.",
+  });
+
+export const loginSchema = z.object({
+  username: requiredString("Username is required.").trim(),
+  password: requiredString("Password is required."),
+});
+
+export const updateUsernameSchema = z.object({ username: usernameSchema });
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: requiredString("Enter your current password."),
+    newPassword: passwordSchema,
+    confirmPassword: z.string({ error: "Confirm your new password." }),
+  })
+  .refine((input) => passwordsMatch(input, input.newPassword), {
+    path: ["confirmPassword"],
+    message: "Passwords do not match.",
+  });
+
+export const deleteAccountSchema = z.object({ password: requiredString("Enter your password.") });
+
 export type CreateDeckInput = z.infer<typeof createDeckSchema>;
 export type UpdateDeckInput = z.infer<typeof updateDeckSchema>;
 export type CreateCardInput = z.infer<typeof createCardSchema>;
 export type UpdateCardInput = z.infer<typeof updateCardSchema>;
+export type SignupInput = z.infer<typeof signupSchema>;
+export type LoginInput = z.infer<typeof loginSchema>;
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;

@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import { BackLink } from "@/components/back-link";
 import { NewDeckForm } from "@/components/new-deck-form";
+import { requireUser } from "@/lib/session";
 
 export const metadata: Metadata = {
   title: "New deck",
 };
 
-export default function NewDeckPage() {
+export default async function NewDeckPage() {
+  await requireUser();
   return (
     <section className="mx-auto w-full max-w-3xl px-4 py-8">
       <BackLink href="/" label="Back to my decks" />

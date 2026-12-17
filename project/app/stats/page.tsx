@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { requireUser } from "@/lib/session";
 
 export const metadata: Metadata = {
   title: "Stats",
 };
 
-export default function StatsPage() {
+export default async function StatsPage() {
+  await requireUser();
   return (
     <section className="mx-auto w-full max-w-3xl px-4 py-8">
       <h1 className="text-2xl font-semibold tracking-tight">Stats</h1>

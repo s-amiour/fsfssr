@@ -9,13 +9,14 @@ import { DeleteCardButton } from "@/components/delete-card-button";
 import { EditCardButton } from "@/components/edit-card-button";
 import { PublishDeckButton } from "@/components/publish-deck-button";
 import { getCardsIn, getDecks, getOwnedDeck, getSubtree, getVisibleSubtree, parseId, relativeName } from "@/lib/decks";
-import { getCurrentUserId } from "@/lib/session";
+import { requireUser } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
 async function findDeck(rawId: string, delay = 0) {
+  const user = await requireUser();
   const id = parseId(rawId);
-  return id === null ? null : getOwnedDeck(id, getCurrentUserId(), { delay });
+  return id === null ? null : getOwnedDeck(id, user.id, { delay });
 }
 
 export async function generateMetadata({ params }: PageProps<"/decks/[id]">): Promise<Metadata> {
@@ -29,7 +30,7 @@ export default async function DeckPage({ params }: PageProps<"/decks/[id]">) {
   const deck = await findDeck(id, 1200);
   if (!deck) notFound();
 
-  const decks = await getDecks(getCurrentUserId());
+  const decks = await getDecks(deck.ownerId);
   const subtree = getSubtree(deck, decks);
   const nested = subtree.slice(1);
   const cards = await getCardsIn(subtree);

@@ -3,12 +3,13 @@ import { NextResponse } from "next/server";
 import { createDeck, getDecks, toPublicDeck } from "@/lib/decks";
 import { errorResponse, readBody, validate } from "@/lib/http";
 import { revalidateDeck } from "@/lib/revalidate";
-import { getCurrentUserId } from "@/lib/session";
+import { requireApiUser } from "@/lib/session";
 import { createDeckSchema } from "@/lib/validation";
 
 export async function GET() {
   try {
-    const decks = await getDecks(getCurrentUserId(), { delay: 600 });
+    const user = await requireApiUser();
+    const decks = await getDecks(user.id, { delay: 600 });
     return NextResponse.json({ decks: decks.map(toPublicDeck) });
   } catch (error) {
     return errorResponse(error);
@@ -17,8 +18,9 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
+    const user = await requireApiUser();
     const input = validate(createDeckSchema, await readBody(request));
-    const deck = await createDeck(getCurrentUserId(), input);
+    const deck = await createDeck(user.id, input);
     revalidatePath("/");
     await revalidateDeck(deck);
     return NextResponse.json(

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { DeckTree } from "@/components/deck-tree";
 import { buildTree, getDecks } from "@/lib/decks";
-import { CURRENT_USER_ID } from "@/lib/session";
+import { requireUser } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +10,8 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const decks = await getDecks(CURRENT_USER_ID);
+  const user = await requireUser();
+  const decks = await getDecks(user.id);
   const tree = buildTree(decks);
 
   return (
