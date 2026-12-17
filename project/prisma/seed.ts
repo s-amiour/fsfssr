@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient, type ReviewResult } from "../generated/prisma/client";
 
-const SEED_DIR = "data";
+const SEED_DIR = "data/seed";
 
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
