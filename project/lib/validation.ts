@@ -50,6 +50,22 @@ export const updateCardSchema = z
   .object({ front: front.optional(), back: back.optional() })
   .refine((input) => input.front !== undefined || input.back !== undefined, "Send front, back, or both.");
 
+export const MAX_SESSION_ANSWERS = 5000;
+
+export const createSessionSchema = z.object({
+  answers: z
+    .array(
+      z.object({
+        cardId: z.number({ error: "cardId must be a number." }).int("cardId must be an integer.").positive("cardId must be positive."),
+        result: z.enum(["PASS", "AGAIN"], { error: 'result must be "PASS" or "AGAIN".' }),
+        answeredAt: z.iso.datetime({ error: "answeredAt must be an ISO date-time." }).optional(),
+      }),
+      { error: "answers must be an array." },
+    )
+    .min(1, "Answer at least one card.")
+    .max(MAX_SESSION_ANSWERS, `A session can hold at most ${MAX_SESSION_ANSWERS} answers.`),
+});
+
 export const usernameSchema = z
   .string({ error: "Username is required." })
   .trim()
@@ -102,6 +118,8 @@ export type CreateDeckInput = z.infer<typeof createDeckSchema>;
 export type UpdateDeckInput = z.infer<typeof updateDeckSchema>;
 export type CreateCardInput = z.infer<typeof createCardSchema>;
 export type UpdateCardInput = z.infer<typeof updateCardSchema>;
+export type CreateSessionInput = z.infer<typeof createSessionSchema>;
+export type SessionAnswer = CreateSessionInput["answers"][number];
 export type SignupInput = z.infer<typeof signupSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;

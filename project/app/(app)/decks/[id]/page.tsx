@@ -7,9 +7,12 @@ import { DeckHeader } from "@/components/deck-header";
 import { DeleteDeckButton } from "@/components/delete-deck-button";
 import { DeleteCardButton } from "@/components/delete-card-button";
 import { EditCardButton } from "@/components/edit-card-button";
+import { LocalDateTime } from "@/components/local-date-time";
 import { PublishDeckButton } from "@/components/publish-deck-button";
 import { getCardsIn, getDecks, getOwnedDeck, getSubtree, getVisibleSubtree, parseId, relativeName } from "@/lib/decks";
+import { formatGrade } from "@/lib/grade";
 import { requireUser } from "@/lib/session";
+import { getDeckStudyStats } from "@/lib/study";
 
 export const dynamic = "force-dynamic";
 
@@ -39,6 +42,7 @@ export default async function DeckPage({ params }: PageProps<"/decks/[id]">) {
   const onExplore = deck.isPublic && Boolean(deck.slug) && publicCount > 0;
   const sourceOf = new Map(subtree.map((d) => [d.id, relativeName(deck, d)]));
   const ownCount = cards.filter((c) => c.deckId === deck.id).length;
+  const stats = await getDeckStudyStats(deck.id, deck.ownerId);
 
   return (
     <article className="mx-auto w-full max-w-5xl px-4 py-8">
@@ -56,6 +60,43 @@ export default async function DeckPage({ params }: PageProps<"/decks/[id]">) {
         {nested.length > 0 && ` (${ownCount} in this deck)`} · {deck.isPublic ? (onExplore ? "Public" : "Public, hidden from Explore until it has a card") : "Private"}
       </p>
 
+      {stats.last ? (
+        <dl className="mx-auto mt-4 grid w-fit grid-cols-[auto_auto] gap-x-6 gap-y-1 font-mono text-sm">
+          <dt className="text-foreground/60">Total:</dt>
+          <dd className="tabular-nums">{stats.total}</dd>
+          <dt className="text-foreground/60">Last Taken:</dt>
+          <dd>
+            <LocalDateTime iso={stats.last.finishedAt} dateOnly />
+          </dd>
+          <dt className="text-foreground/60">Last Grade:</dt>
+          <dd className="tabular-nums">{formatGrade(stats.last.points, stats.last.cardCount)}</dd>
+          <dt className="text-foreground/60">Average:</dt>
+          <dd className="tabular-nums">{stats.averagePercent}%</dd>
+        </dl>
+      ) : (
+        <p className="mt-4 text-center text-sm text-foreground/60">Not studied yet</p>
+      )}
+
+      <div className="mt-4 flex justify-center">
+        {cards.length > 0 ? (
+          <Link
+            href={`/decks/${deck.id}/study`}
+            className="rounded-md bg-foreground px-5 py-2 text-sm font-medium text-background hover:opacity-90"
+          >
+            Study
+          </Link>
+        ) : (
+          <button
+            type="button"
+            disabled
+            title="Add a card to study this deck"
+            className="rounded-md bg-foreground px-5 py-2 text-sm font-medium text-background disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Study
+          </button>
+        )}
+      </div>
+
       <div className="mt-4 flex flex-wrap justify-center gap-2">
         <PublishDeckButton deckId={deck.id} isPublic={deck.isPublic} canPublish={publicCount > 0} />
         {onExplore && (
@@ -66,14 +107,6 @@ export default async function DeckPage({ params }: PageProps<"/decks/[id]">) {
             Public page
           </Link>
         )}
-        <button
-          type="button"
-          disabled
-          title="Study mode is coming soon"
-          className="rounded-md bg-foreground px-3 py-1.5 text-sm font-medium text-background disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          Study now
-        </button>
       </div>
 
       {nested.length > 0 && (

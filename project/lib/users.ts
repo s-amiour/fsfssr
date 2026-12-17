@@ -2,7 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { fieldError } from "./http";
 import { mutate, readJson } from "./store";
-import type { Card, Deck, PublicUser, Review, User } from "./types";
+import type { Card, Deck, PublicUser, Review, StudySession, User } from "./types";
 
 export const ADMIN_USER_ID = "3f0c2a8e-6b1d-4c7a-9e52-8d4b1f6a7c30";
 
@@ -66,6 +66,9 @@ export async function deleteUser(id: string): Promise<Deck[]> {
   });
   await mutate<Review, void>("reviews.json", (reviews) => {
     reviews.splice(0, reviews.length, ...reviews.filter((r) => r.userId !== id && !cardIds.has(r.cardId)));
+  });
+  await mutate<StudySession, void>("sessions.json", (sessions) => {
+    sessions.splice(0, sessions.length, ...sessions.filter((s) => s.userId !== id && !deckIds.has(s.deckId)));
   });
   await mutate<User, void>("users.json", (users) => {
     users.splice(0, users.length, ...users.filter((u) => u.id !== id));

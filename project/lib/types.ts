@@ -35,8 +35,18 @@ export interface Review {
   id: number;
   cardId: number;
   userId: string;
+  sessionId: number | null;
   result: ReviewResult;
   reviewedAt: string;
+}
+
+export interface StudySession {
+  id: number;
+  deckId: number;
+  userId: string;
+  points: number;
+  cardCount: number;
+  finishedAt: string;
 }
 
 export interface DeckNode {

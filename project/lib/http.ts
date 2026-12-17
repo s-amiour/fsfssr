@@ -2,7 +2,7 @@ import "server-only";
 import { NextResponse } from "next/server";
 import type { z } from "zod";
 
-export type ErrorCode = "BAD_REQUEST" | "UNAUTHORIZED" | "FORBIDDEN" | "NOT_FOUND" | "VALIDATION_FAILED" | "INTERNAL_ERROR";
+export type ErrorCode = "BAD_REQUEST" | "UNAUTHORIZED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "VALIDATION_FAILED" | "INTERNAL_ERROR";
 
 export interface ApiErrorBody {
   error: { code: ErrorCode; message: string; details?: unknown };
@@ -23,6 +23,7 @@ export const badRequest = (message: string) => new ApiError(400, "BAD_REQUEST", 
 export const unauthorized = (message = "Log in to continue.") => new ApiError(401, "UNAUTHORIZED", message);
 export const forbidden = (message: string) => new ApiError(403, "FORBIDDEN", message);
 export const notFound = (message: string) => new ApiError(404, "NOT_FOUND", message);
+export const conflict = (message: string) => new ApiError(409, "CONFLICT", message);
 export const unprocessable = (message: string, details?: unknown) =>
   new ApiError(422, "VALIDATION_FAILED", message, details);
 export const fieldError = (field: string, message: string) =>
