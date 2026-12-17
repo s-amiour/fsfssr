@@ -9,6 +9,7 @@ import { getUserById } from "./users";
 
 export const LOGIN_PATH = "/account/login";
 export const SIGNUP_PATH = "/account/signup";
+const STALE_SESSION_PATH = "/api/auth/session/clear";
 
 export const getSessionUser = cache(async (): Promise<User | null> => {
   const userId = verifySessionToken((await cookies()).get(SESSION_COOKIE)?.value);
@@ -17,7 +18,7 @@ export const getSessionUser = cache(async (): Promise<User | null> => {
 
 export async function requireUser(): Promise<User> {
   const user = await getSessionUser();
-  if (!user) redirect(LOGIN_PATH);
+  if (!user) redirect((await cookies()).has(SESSION_COOKIE) ? STALE_SESSION_PATH : LOGIN_PATH);
   return user;
 }
 
