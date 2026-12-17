@@ -23,7 +23,9 @@ export const badRequest = (message: string) => new ApiError(400, "BAD_REQUEST", 
 export const unauthorized = (message = "Log in to continue.") => new ApiError(401, "UNAUTHORIZED", message);
 export const forbidden = (message: string) => new ApiError(403, "FORBIDDEN", message);
 export const notFound = (message: string) => new ApiError(404, "NOT_FOUND", message);
-export const conflict = (message: string) => new ApiError(409, "CONFLICT", message);
+export const conflict = (message: string, details?: unknown) => new ApiError(409, "CONFLICT", message, details);
+// A 409 that the forms show under one field, like a 422 field error
+export const fieldConflict = (field: string, message: string) => conflict(message, [{ field, message }]);
 export const unprocessable = (message: string, details?: unknown) =>
   new ApiError(422, "VALIDATION_FAILED", message, details);
 export const fieldError = (field: string, message: string) =>

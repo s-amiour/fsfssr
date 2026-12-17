@@ -1,8 +1,9 @@
 import "server-only";
-import { randomUUID } from "node:crypto";
-import { fieldError } from "./http";
-import { mutate, readJson } from "./store";
-import type { Card, Deck, PublicUser, Review, StudySession, User } from "./types";
+import { type User as UserRow } from "@/generated/prisma/client";
+import { getDecks } from "./decks";
+import { fieldConflict } from "./http";
+import { hasCode, prisma } from "./prisma";
+import type { Deck, PublicUser, User } from "./types";
 
 export const ADMIN_USER_ID = "3f0c2a8e-6b1d-4c7a-9e52-8d4b1f6a7c30";
 
@@ -11,67 +12,58 @@ export function toPublicUser(user: User): PublicUser {
   return { id, username, createdAt };
 }
 
-const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
-const usernameTaken = () => fieldError("username", "This username is already taken.");
+// The row has a Date; the API and the pages use an ISO string
+function toUser(row: UserRow): User {
+  return { ...row, createdAt: row.createdAt.toISOString() };
+}
+
+const usernameTaken = () => fieldConflict("username", "This username is already taken.");
 
 export async function getUserById(id: string): Promise<User | null> {
-  const users = await readJson<User[]>("users.json");
-  return users.find((u) => u.id === id) ?? null;
+  const row = await prisma.user.findUnique({ where: { id } });
+  return row && toUser(row);
 }
 
+// username is citext: "ADMIN" finds "admin"
 export async function getUserByUsername(username: string): Promise<User | null> {
-  const users = await readJson<User[]>("users.json");
-  return users.find((u) => sameName(u.username, username)) ?? null;
+  const row = await prisma.user.findUnique({ where: { username } });
+  return row && toUser(row);
 }
 
-export function createUser(username: string, passwordHash: string): Promise<User> {
-  return mutate<User, User>("users.json", (users) => {
-    if (users.some((u) => sameName(u.username, username))) throw usernameTaken();
-    const user: User = { id: randomUUID(), username, passwordHash, createdAt: new Date().toISOString() };
-    users.push(user);
-    return user;
-  });
+// No read-then-check: two sign-ups for the same name at once would both pass it.
+// The unique index refuses the second one (P2002), which becomes a 409.
+export async function createUser(username: string, passwordHash: string): Promise<User> {
+  try {
+    return toUser(await prisma.user.create({ data: { username, passwordHash } }));
+  } catch (err) {
+    if (hasCode(err, "P2002")) throw usernameTaken();
+    throw err;
+  }
 }
 
-export function updateUsername(id: string, username: string): Promise<User | null> {
-  return mutate<User, User | null>("users.json", (users) => {
-    const user = users.find((u) => u.id === id);
-    if (!user) return null;
-    if (users.some((u) => u.id !== id && sameName(u.username, username))) throw usernameTaken();
-    user.username = username;
-    return { ...user };
-  });
+export async function updateUsername(id: string, username: string): Promise<User | null> {
+  try {
+    return toUser(await prisma.user.update({ where: { id }, data: { username } }));
+  } catch (err) {
+    if (hasCode(err, "P2025")) return null;
+    if (hasCode(err, "P2002")) throw usernameTaken();
+    throw err;
+  }
 }
 
-export function updatePasswordHash(id: string, passwordHash: string): Promise<User | null> {
-  return mutate<User, User | null>("users.json", (users) => {
-    const user = users.find((u) => u.id === id);
-    if (!user) return null;
-    user.passwordHash = passwordHash;
-    return { ...user };
-  });
+export async function updatePasswordHash(id: string, passwordHash: string): Promise<User | null> {
+  try {
+    return toUser(await prisma.user.update({ where: { id }, data: { passwordHash } }));
+  } catch (err) {
+    if (hasCode(err, "P2025")) return null;
+    throw err;
+  }
 }
 
+// Returns the user's decks, so the caller can revalidate their pages.
+// The foreign keys cascade: decks, cards, study sessions and reviews go with the user.
 export async function deleteUser(id: string): Promise<Deck[]> {
-  const removed = await mutate<Deck, Deck[]>("decks.json", (decks) => {
-    const owned = decks.filter((d) => d.ownerId === id);
-    decks.splice(0, decks.length, ...decks.filter((d) => d.ownerId !== id));
-    return owned;
-  });
-  const deckIds = new Set(removed.map((d) => d.id));
-  const cardIds = await mutate<Card, Set<number>>("cards.json", (cards) => {
-    const gone = new Set(cards.filter((c) => deckIds.has(c.deckId)).map((c) => c.id));
-    cards.splice(0, cards.length, ...cards.filter((c) => !gone.has(c.id)));
-    return gone;
-  });
-  await mutate<Review, void>("reviews.json", (reviews) => {
-    reviews.splice(0, reviews.length, ...reviews.filter((r) => r.userId !== id && !cardIds.has(r.cardId)));
-  });
-  await mutate<StudySession, void>("sessions.json", (sessions) => {
-    sessions.splice(0, sessions.length, ...sessions.filter((s) => s.userId !== id && !deckIds.has(s.deckId)));
-  });
-  await mutate<User, void>("users.json", (users) => {
-    users.splice(0, users.length, ...users.filter((u) => u.id !== id));
-  });
-  return removed;
+  const decks = await getDecks(id);
+  const { count } = await prisma.user.deleteMany({ where: { id } });
+  return count === 1 ? decks : [];
 }
