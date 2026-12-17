@@ -1,7 +1,7 @@
 import "server-only";
 import { unprocessable } from "./http";
 import { mutate, nextId, readJson, type ReadOptions } from "./store";
-import type { Card, Deck, DeckNode, PublicDeck, Review } from "./types";
+import type { Card, Deck, DeckNode, PublicDeck, Review, StudySession } from "./types";
 import {
   SEPARATOR,
   type CreateCardInput,
@@ -286,6 +286,10 @@ export async function deleteDeck(id: number, userId: string): Promise<Deck[]> {
   await mutate<Review, void>("reviews.json", (reviews) => {
     const kept = reviews.filter((r) => !cardIds.has(r.cardId));
     reviews.splice(0, reviews.length, ...kept);
+  });
+  await mutate<StudySession, void>("sessions.json", (sessions) => {
+    const kept = sessions.filter((s) => !deckIds.has(s.deckId));
+    sessions.splice(0, sessions.length, ...kept);
   });
   return removed;
 }
