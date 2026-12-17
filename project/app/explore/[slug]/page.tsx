@@ -55,12 +55,12 @@ export default async function PublicDeckPage({ params }: PageProps<"/explore/[sl
         <ol className="mt-2 space-y-3">
           {cards.map((card) => (
             <li key={card.id}>
-              <details className="group rounded-lg border border-foreground/10 p-4 open:border-foreground/30">
-                <summary className="cursor-pointer list-none">
+              <details className="group rounded-lg border border-foreground/10 open:border-foreground/30">
+                <summary className="block cursor-pointer list-none p-4">
                   <p className="font-medium break-words whitespace-pre-wrap">{card.front}</p>
                   {card.deckId !== deck.id && <p className="mt-1 text-xs text-foreground/50">{sourceOf.get(card.deckId)}</p>}
                 </summary>
-                <p className="mt-3 border-t border-foreground/10 pt-3 text-sm break-words whitespace-pre-wrap text-foreground/70">
+                <p className="mx-4 mb-4 border-t border-foreground/10 pt-3 text-sm break-words whitespace-pre-wrap text-foreground/70">
                   {card.back}
                 </p>
               </details>
