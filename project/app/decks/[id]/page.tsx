@@ -99,18 +99,22 @@ export default async function DeckPage({ params }: PageProps<"/decks/[id]">) {
           <ol className="mt-2 space-y-3">
             {cards.map((card) => (
               <li key={card.id} className="flex items-start gap-2">
-                <div className="min-w-0 flex-1 rounded-lg border border-foreground/10 p-4">
-                  <div className="flex items-start justify-between gap-4">
-                    <p className="font-medium break-words whitespace-pre-wrap">{card.front}</p>
-                    <span className="shrink-0 rounded-full border border-foreground/15 px-2 text-xs text-foreground/60">Box {card.box}</span>
-                  </div>
-                  {card.deckId !== deck.id && (
-                    <Link href={`/decks/${card.deckId}`} className="mt-1 block text-xs text-foreground/50 hover:underline">
-                      {sourceOf.get(card.deckId)}
-                    </Link>
-                  )}
-                  <p className="mt-2 text-sm break-words whitespace-pre-wrap text-foreground/70">{card.back}</p>
-                </div>
+                <details className="min-w-0 flex-1 rounded-lg border border-foreground/10 open:border-foreground/30">
+                  <summary className="block cursor-pointer list-none p-4">
+                    <div className="flex items-start justify-between gap-4">
+                      <p className="font-medium break-words whitespace-pre-wrap">{card.front}</p>
+                      <span className="shrink-0 rounded-full border border-foreground/15 px-2 text-xs text-foreground/60">Box {card.box}</span>
+                    </div>
+                    {card.deckId !== deck.id && (
+                      <Link href={`/decks/${card.deckId}`} className="mt-1 block text-xs text-foreground/50 hover:underline">
+                        {sourceOf.get(card.deckId)}
+                      </Link>
+                    )}
+                  </summary>
+                  <p className="mx-4 mb-4 border-t border-foreground/10 pt-3 text-sm break-words whitespace-pre-wrap text-foreground/70">
+                    {card.back}
+                  </p>
+                </details>
                 <div className="flex shrink-0 items-center gap-1 pt-2">
                   <EditCardButton key={`${card.front}|${card.back}`} card={card} />
                   <DeleteCardButton cardId={card.id} />
