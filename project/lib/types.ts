@@ -3,10 +3,12 @@ export type Box = 1 | 2 | 3 | 4 | 5;
 
 export interface User {
   id: string;
-  name: string;
-  email: string;
+  username: string;
+  passwordHash: string;
   createdAt: string;
 }
+
+export type PublicUser = Omit<User, "passwordHash">;
 
 export interface Deck {
   id: number;

@@ -2,14 +2,15 @@ import { NextResponse } from "next/server";
 import { deleteCard, getCard, getOwnedDeck, parseId, updateCard } from "@/lib/decks";
 import { badRequest, errorResponse, notFound, readBody, validate } from "@/lib/http";
 import { revalidateDeck } from "@/lib/revalidate";
-import { getCurrentUserId } from "@/lib/session";
+import { requireApiUser } from "@/lib/session";
 import { updateCardSchema } from "@/lib/validation";
 
 async function findOwnedCard(rawId: string) {
+  const user = await requireApiUser();
   const id = parseId(rawId);
   if (id === null) throw badRequest("The card id must be a positive integer.");
   const card = await getCard(id);
-  const deck = card && (await getOwnedDeck(card.deckId, getCurrentUserId()));
+  const deck = card && (await getOwnedDeck(card.deckId, user.id));
   if (!card || !deck) throw notFound(`Card ${id} was not found.`);
   return { card, deck };
 }
