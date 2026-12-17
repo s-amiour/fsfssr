@@ -15,6 +15,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/decks/[id]/
     if (!deck) throw notFound(`Deck ${id} was not found.`);
     const input = validate(createCardSchema, await readBody(request));
     const card = await createCard(deck.id, input);
+    if (!card) throw notFound(`Deck ${id} was not found.`);
     await revalidateDeck(deck);
     return NextResponse.json({ card }, { status: 201 });
   } catch (error) {

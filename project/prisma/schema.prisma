@@ -1,0 +1,96 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// citext (case-insensitive text, enabled in the first migration): "Admin" and
+// "admin" are the same username, but the casing typed at sign-up is kept.
+// Deleting a user deletes their decks, study sessions and reviews.
+model User {
+  id           String         @id @default(uuid()) @db.Uuid
+  username     String         @unique @db.Citext
+  passwordHash String
+  createdAt    DateTime       @default(now())
+  decks        Deck[]
+  sessions     StudySession[]
+  reviews      Review[]
+}
+
+// Nesting comes from the name ("FSFSSR::S01: ..."): unique per owner, case-insensitive.
+// A deck has no meaning without its owner: deleting the user deletes it.
+// slug is set when the deck is first published; private decks keep NULL, which
+// a unique index allows on many rows.
+model Deck {
+  id          Int            @id @default(autoincrement())
+  ownerId     String         @db.Uuid
+  owner       User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name        String         @db.Citext
+  subject     String?
+  description String?
+  isPublic    Boolean        @default(false)
+  slug        String?        @unique
+  createdAt   DateTime       @default(now())
+  cards       Card[]
+  sessions    StudySession[]
+
+  @@unique([ownerId, name])
+}
+
+// Deleting a deck deletes its cards. box is the Leitner box, 1 to 5.
+// reviewCount counts every answer given on the card; it only grows with increment.
+model Card {
+  id          Int      @id @default(autoincrement())
+  deckId      Int
+  deck        Deck     @relation(fields: [deckId], references: [id], onDelete: Cascade)
+  front       String
+  back        String
+  box         Int      @default(1)
+  reviewCount Int      @default(0)
+  reviews     Review[]
+
+  @@index([deckId])
+}
+
+// One row per finished study session. points is a multiple of 0.5, exact in a Float.
+// Deleting the deck or the user deletes the session.
+model StudySession {
+  id         Int      @id @default(autoincrement())
+  deckId     Int
+  deck       Deck     @relation(fields: [deckId], references: [id], onDelete: Cascade)
+  userId     String   @db.Uuid
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  points     Float
+  cardCount  Int
+  finishedAt DateTime @default(now())
+  reviews    Review[]
+
+  @@index([deckId, userId])
+}
+
+enum ReviewResult {
+  PASS
+  AGAIN
+}
+
+// One row per answer. Deleting the card or the user deletes the review.
+// A review outlives its session (SetNull): the answer history stays for the stats,
+// and the sample reviews have no session at all.
+model Review {
+  id         Int           @id @default(autoincrement())
+  cardId     Int
+  card       Card          @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  userId     String        @db.Uuid
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessionId  Int?
+  session    StudySession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  result     ReviewResult
+  reviewedAt DateTime      @default(now())
+
+  @@index([cardId])
+  @@index([userId])
+  @@index([sessionId])
+}

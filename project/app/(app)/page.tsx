@@ -18,14 +18,6 @@ export default async function HomePage() {
     <section className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 py-8">
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold tracking-tight">My decks</h1>
-        <button
-          type="button"
-          disabled
-          title="Recently studied deck, coming soon"
-          className="rounded-md border border-foreground/15 px-3 py-1.5 text-sm text-foreground/50 disabled:cursor-not-allowed"
-        >
-          Recent
-        </button>
       </div>
 
       <div className="mt-6 flex min-h-0 flex-col rounded-lg border border-foreground/10">

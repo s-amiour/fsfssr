@@ -1,0 +1,16 @@
+# Local PostgreSQL for Recall. Port 5434 on the host, so it can run next to another
+# project's database on 5432. Bound to 127.0.0.1: not reachable from the network.
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: recall
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - recall-pgdata:/var/lib/postgresql/data
+
+volumes:
+  recall-pgdata:

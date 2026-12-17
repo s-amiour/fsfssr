@@ -1,8 +1,9 @@
 import "server-only";
+import { type StudySession as SessionRow } from "@/generated/prisma/client";
 import { getCardsIn, getDecks, getSubtree } from "./decks";
 import { conflict, fieldError } from "./http";
-import { mutate, nextId, readJson } from "./store";
-import type { Deck, Review, StudySession } from "./types";
+import { hasCode, prisma } from "./prisma";
+import type { Deck, StudySession } from "./types";
 import type { SessionAnswer } from "./validation";
 
 export interface Score {
@@ -35,11 +36,18 @@ export function scoreAnswers(cardIds: number[], answers: SessionAnswer[]): Score
   return { points, cardCount: expected.size };
 }
 
-function answeredAt(answer: SessionAnswer, now: Date): string {
-  if (!answer.answeredAt) return now.toISOString();
+function answeredAt(answer: SessionAnswer, now: Date): Date {
+  if (!answer.answeredAt) return now;
   const time = new Date(answer.answeredAt);
-  return time > now ? now.toISOString() : time.toISOString();
+  return time > now ? now : time;
 }
+
+// The row has a Date; the API and the pages use an ISO string
+function toSession(row: SessionRow): StudySession {
+  return { ...row, finishedAt: row.finishedAt.toISOString() };
+}
+
+const deckChanged = () => conflict("The deck changed during the session. Reload the deck and study again.");
 
 export async function finishSession(deck: Deck, userId: string, answers: SessionAnswer[]): Promise<StudySession> {
   const cards = await getCardsIn(getSubtree(deck, await getDecks(deck.ownerId)));
@@ -49,25 +57,37 @@ export async function finishSession(deck: Deck, userId: string, answers: Session
   );
   const now = new Date();
 
-  const session = await mutate<StudySession, StudySession>("sessions.json", (sessions) => {
-    const row: StudySession = { id: nextId(sessions), deckId: deck.id, userId, points, cardCount, finishedAt: now.toISOString() };
-    sessions.push(row);
-    return row;
-  });
-  await mutate<Review, void>("reviews.json", (reviews) => {
-    let id = nextId(reviews);
-    for (const answer of answers) {
-      reviews.push({
-        id: id++,
-        cardId: answer.cardId,
-        userId,
-        sessionId: session.id,
-        result: answer.result,
-        reviewedAt: answeredAt(answer, now),
-      });
-    }
-  });
-  return session;
+  // Each card's counter goes up by its number of answers (AGAIN, AGAIN, PASS adds 3)
+  const answersPerCard = new Map<number, number>();
+  for (const a of answers) answersPerCard.set(a.cardId, (answersPerCard.get(a.cardId) ?? 0) + 1);
+
+  try {
+    // One transaction: the session, its reviews (a nested write) and the counters, or nothing.
+    // increment is one UPDATE ... SET "reviewCount" = "reviewCount" + n: two sessions finishing
+    // at the same time both count, where a read then a write would lose one.
+    const [row] = await prisma.$transaction([
+      prisma.studySession.create({
+        data: {
+          deckId: deck.id,
+          userId,
+          points,
+          cardCount,
+          finishedAt: now,
+          reviews: {
+            create: answers.map((a) => ({ cardId: a.cardId, userId, result: a.result, reviewedAt: answeredAt(a, now) })),
+          },
+        },
+      }),
+      ...[...answersPerCard].map(([id, n]) =>
+        prisma.card.update({ where: { id }, data: { reviewCount: { increment: n } } }),
+      ),
+    ]);
+    return toSession(row);
+  } catch (err) {
+    // A card was deleted after the score was computed: P2003 on its review, P2025 on its counter
+    if (hasCode(err, "P2003") || hasCode(err, "P2025")) throw deckChanged();
+    throw err;
+  }
 }
 
 export interface DeckStudyStats {
@@ -77,7 +97,8 @@ export interface DeckStudyStats {
 }
 
 export async function getDeckStudyStats(deckId: number, userId: string): Promise<DeckStudyStats> {
-  const sessions = (await readJson<StudySession[]>("sessions.json")).filter((s) => s.deckId === deckId && s.userId === userId);
+  const rows = await prisma.studySession.findMany({ where: { deckId, userId } });
+  const sessions = rows.map(toSession);
   if (sessions.length === 0) return { total: 0, last: null, averagePercent: null };
   const last = sessions.reduce((a, b) => (b.finishedAt > a.finishedAt ? b : a));
   const mean = sessions.reduce((sum, s) => sum + s.points / s.cardCount, 0) / sessions.length;
